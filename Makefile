@@ -1,11 +1,16 @@
 # Top-level build for the bare-metal software.
 #
-#   make setup              copy the Red Alert game data into data/ra (scripts/setup-game.sh)
+#   make setup              copy the Red Alert game data into data/ra-$(RA_LANG) and check it
+#   make check-data         check data/ra-$(RA_LANG): archives readable, language as expected
 #   make vp                 build RISC-V VP++ with the project patches (release)
 #   make hello              build apps/hello for RV32 (bring-up test from the Quake port)
 #   make run-hello          run apps/hello on the VP (VNC on port 5900)
 #   make cxxtest            build apps/cxxtest (C++ runtime check: constructors, new/delete, virtuals)
 #   make run-cxxtest        run it on the VP
+#
+# Language: RA_LANG=de (German "Alarmstufe Rot", default) or RA_LANG=en (English). Each language has
+# its own data folder (data/ra-de, data/ra-en) and its own build (the source switches dialog layouts and
+# some texts with -DGERMAN / -DENGLISH, as the original Watcom makefile did with GERMAN=1).
 #
 # The Red Alert targets (ra, run-ra, host build) follow from M1 on (plan.md).
 #
@@ -48,7 +53,18 @@ else
   $(error XLEN must be 32 or 64)
 endif
 
+RA_LANG ?= de
+ifeq ($(RA_LANG),de)
+  RA_DEFS := -DGERMAN=1
+else ifeq ($(RA_LANG),en)
+  RA_DEFS := -DENGLISH=1
+else
+  $(error RA_LANG must be de or en)
+endif
+RA_DATA := data/ra-$(RA_LANG)
+
 BUILD   := build/rv$(XLEN)$(if $(VARIANT),-$(VARIANT))
+# game builds go to $(BUILD)/ra-$(RA_LANG)/ (from M2 on); hello/cxxtest do not depend on the language
 RA      := third_party/CnC_Red_Alert
 
 ARCHFLAGS := -march=$(MARCH) -mabi=$(MABI) -mcmodel=medany
@@ -77,12 +93,15 @@ $(FLAGS_STAMP): FORCE
 	@echo '$(FLAGS_NOW)' | cmp -s - $@ || echo '$(FLAGS_NOW)' > $@
 FORCE:
 
-.PHONY: FORCE all setup vp hello run-hello cxxtest run-cxxtest clean disasm-hello
+.PHONY: FORCE all setup check-data vp hello run-hello cxxtest run-cxxtest clean disasm-hello
 
 all: hello cxxtest
 
 setup:
-	scripts/setup-game.sh
+	scripts/setup-game.sh --lang $(RA_LANG)
+
+check-data:
+	python3 -I tools/check-data.py $(RA_DATA) --lang $(RA_LANG)
 
 vp:
 	scripts/build-vp.sh

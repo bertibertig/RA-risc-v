@@ -2,12 +2,15 @@
 
 ## Next (M1)
 
-- [ ] Game data into `data/ra/` (freeware CD image or Ultimate Collection — source to be named)
+- [x] German game data in `data/ra-de/`, checked (tools/check-data.py)
+- [ ] English game data in `data/ra-en/` (source to be named by the user)
 - [ ] Confirm the frame-rate targets (plan.md: 20 / 30 / 60 FPS)
 - [ ] List the files of the Win95 build (`CODE/MAKEFILE`, `WIN32LIB` makefiles) and what each needs
 - [ ] List every asm routine used by those files; find the Remastered C++ counterpart for each
 - [ ] List every DirectX / Windows API call; design the platform layer interface
 - [ ] `src/compat/watcom.h`: Watcom → GCC (pragmas, calling conventions, `_min`/`_max`, `stricmp`, …)
+
+- [ ] Every milestone from M2 on: check German and English build (playtest.md "Languages")
 
 ## Later
 

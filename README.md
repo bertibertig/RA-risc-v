@@ -17,8 +17,8 @@ DirectX/Windows layer with a bare-metal one and its x86 assembly with C/C++.
 ## Status
 
 M0: repository, plan and feasibility study; the bare-metal BSP and VP++ patches from the earlier ports;
-`hello` and a C++ runtime test build and run on the VP. Next: game data and an inventory of the code to
-build (M1), then a host build (M2).
+`hello` and a C++ runtime test build and run on the VP. German game data copied and checked; English data
+follows. Next: inventory of the code to build (M1), then a host build (M2), in both languages.
 
 ## Dependencies
 
@@ -40,17 +40,27 @@ cd RA-risc-v
 make vp                                   # build RISC-V VP++ with the project patches (several minutes)
 make run-hello                            # bring-up test on the VP (VNC on localhost:5900)
 make run-cxxtest                          # C++ runtime test on the VP (prints PASS)
-scripts/setup-game.sh /path/to/RA.iso     # copy REDALERT.MIX + MAIN.MIX into data/ra
+scripts/setup-game.sh --lang de          # German game (default source: the Bottles install) → data/ra-de
+scripts/setup-game.sh --lang en /path/to/game-or-cd.iso   # English game → data/ra-en
+make check-data RA_LANG=de                # check the data: archives readable, language as expected
 ```
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
 
-## Game data (not in the repository)
+## Game data and languages (not in the repository)
 
-Red Alert is freeware since 2008 (EA's Allied/Soviet CD images) and part of the C&C Ultimate Collection.
-`scripts/setup-game.sh` takes a CD image, a CD folder or an installed game folder (or `RA_DATA=...`) and
-copies `REDALERT.MIX` and `MAIN.MIX` (plus expansion MIX files if present) to `data/ra/`. The data is packed
-into an image under `build/` for the VP; the original files are never used directly and never committed.
+The port supports the **German** ("Alarmstufe Rot") and the **English** version. Each has its own data folder
+and its own build, chosen with `RA_LANG=de` (default) or `RA_LANG=en`:
+
+| Language | Data folder | Source |
+|---|---|---|
+| German | `data/ra-de/` | installed game, by default the Bottles install `~/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert` |
+| English | `data/ra-en/` | installed game, CD folder or CD image (e.g. EA's 2008 freeware disc), to be added |
+
+`scripts/setup-game.sh --lang de|en [source]` copies the game into the data folder (game folders whole,
+from a CD only the MIX files) and runs `tools/check-data.py`, which opens every archive the game needs and
+recognises the language from the text table. `data/` is ignored by git: the copyrighted game data is never
+committed. For the VP the data is packed into an image under `build/`.
 
 ## Layout
 
@@ -58,7 +68,11 @@ into an image under `build/` for the VP; the original files are never used direc
 RA-risc-v/
 ├── README.md, plan.md, FINDINGS.md   overview, plan with decisions, feasibility study
 ├── LICENSE                           GPL v3 (as the Red Alert source)
-├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data setup
+├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data setup, RA_LANG=de|en
+├── tools/
+│   ├── mix.py                        read MIX archives (encrypted and nested): list, extract, tree
+│   ├── mix-names.txt                 known file names (archives store only CRC ids)
+│   └── check-data.py                 check a data folder: archives readable, language (de/en), SHA-256
 ├── apps/
 │   ├── hello/main.c                  bring-up test: UART, framebuffer test pattern, keys/pointer echo
 │   └── cxxtest/main.cpp              C++ runtime test: global constructors, new/delete, virtual calls
@@ -73,7 +87,7 @@ RA-risc-v/
 ├── patches/riscv-vp-plusplus/        VP++: 0001 region profiler, 0002 palette blitter, 0003 PCM audio device,
 │                                     0004 blitter 16-bit mode, 0005 blitter response status
 ├── scripts/
-│   ├── setup-game.sh                 copy the Red Alert MIX files into data/ra
+│   ├── setup-game.sh                 copy the game into data/ra-de or data/ra-en and check it
 │   ├── build-vp.sh / run-vp.sh       apply the VP++ patches and build the VP / run an ELF on it
 │   ├── mkimage.py                    data image for the VP's MRAM (read by bsp/mramfs.c)
 │   ├── profile.py                    region profile → functions (VP_PROFILE)
@@ -89,7 +103,7 @@ RA-risc-v/
     └── screenshots/, videos/         PNG and WebM
 ```
 
-Not in the repository: `data/` (game data), `build/` (builds and data images).
+Not in the repository: `data/` (game data: `ra-de/`, `ra-en/`), `build/` (builds and data images).
 
 ## Licence
 

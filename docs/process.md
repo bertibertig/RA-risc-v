@@ -16,3 +16,12 @@ Short log of how the port was approached, for the presentation (decisions, dead 
   the map once per game frame: the frame-rate targets follow from the game speed settings.
 - The BSP needed one change for C++: `extern "C"` in its headers. A small C++ test (constructors,
   new/delete, virtual calls) passed on the VP first time.
+
+## 2026-12-09 – Two languages
+
+- The user wants the German and the English version working. A look at the data showed the German text
+  table is still called `CONQUER.ENG` — the language is not in the file names but in the contents, and
+  also in the code: Westwood built one EXE per language. So: one switch (`RA_LANG`) that picks both the
+  build and the data folder.
+- To look inside the data we needed a MIX reader: the archives hide their tables behind RSA + Blowfish.
+  The public key is in the released source, so a 200-line Python tool reads them.

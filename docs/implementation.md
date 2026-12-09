@@ -60,6 +60,17 @@ The game mixes its sounds itself (Westwood's mixer). Where it used to hand the m
 they go into a ring buffer in RAM; the **PCM audio device** (added to the simulator for Unreal) plays them on
 the host and writes a WAV file.
 
+## Two languages
+
+The German ("Alarmstufe Rot") and the English version are both supported. The language is in two places:
+in the game data (texts, EVA's voice, movies) and in the code (German words are longer, so some dialogs
+are laid out differently). So there are two builds and two data folders, chosen with one switch:
+
+```
+  RA_LANG=de  →  build with -DGERMAN   +  data/ra-de  (Alarmstufe Rot)
+  RA_LANG=en  →  build with -DENGLISH  +  data/ra-en  (Red Alert)
+```
+
 ## Measuring
 
 Two frame rates, measured separately: **simulated** (what a real 100 MHz chip would do, SystemC time) and

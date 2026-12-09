@@ -6,7 +6,7 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
 | # | Milestone | Status | Date |
 |---|---|---|---|
 | M0 | Repo, submodules, plan, docs, `hello` and C++ test run | done | 2026-12-09 |
-| M1 | Game data; inventory of files, asm routines, DirectX calls; Watcom → GCC header | open | |
+| M1 | Game data (German done, English later); inventory of files, asm routines, DirectX calls; Watcom → GCC header | in progress | |
 | M2 | Host build: title screen and menu | open | |
 | M3 | Host build playable, sound, input recording + frame hashes, instructions/frame | open | |
 | M4 | RV32 bare-metal build links | open | |
@@ -33,3 +33,15 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
   (global constructors, new/delete, virtual calls, libstdc++ for `rv32imafc/ilp32f`) prints PASS on the VP.
 - Decisions D1–D4 in [plan.md](../plan.md): original source with a new platform layer and asm as C; host
   build first; single thread with the 60 Hz clock from the CLINT; palette blitter and PCM device.
+
+## M1 – Game data, German and English (2026-12-09, in progress)
+
+- Goal from the user: the German **and** the English version must both work. Both are needed: the
+  language sits in the data (text table, speech, movies) and in the code (44 `#ifdef GERMAN` places, the
+  original made one EXE per language). Decision D5 in [plan.md](../plan.md): `RA_LANG=de|en`, own build
+  and own data folder per language.
+- German data: the user's Bottles install copied to `data/ra-de/` (ignored by git) by
+  `scripts/setup-game.sh --lang de`; `tools/check-data.py`: all 19 archives readable, text table German.
+- English data: later; the setup script and the check are ready for it.
+- New `tools/mix.py` reads the game's MIX archives, including the encrypted headers (RSA key from the
+  source + Blowfish) and archives inside archives.

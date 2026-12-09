@@ -39,14 +39,43 @@ is built from the 1996 EA source as requested.
 
 ## Game data
 
-Red Alert has been freeware since 2008 (EA released the Allied and Soviet CD images); it is also part of
-the C&C Ultimate Collection. Needed: `REDALERT.MIX` (CD: `INSTALL/`) and `MAIN.MIX` (CD root: maps,
-sounds, music, movies), about 400–500 MB per CD with movies. `scripts/setup-game.sh` copies them from a CD
-image or folder into `data/ra/`. **Not yet on this machine** — to be supplied (M1).
+Two language versions are supported, each in its own folder under `data/` (ignored by git, never committed):
 
-The MIX files are larger than the UW1 data (12 MB) and close to the Unreal intro (84 MiB) only without
-movies. The MRAM image holds what is needed; movies may be streamed from a separate image (as the Quake
-CD music) or dropped for the first milestones.
+| Language | Folder | Source | Status |
+|---|---|---|---|
+| German ("Alarmstufe Rot", 3.03 with Gegenangriff/Vergeltungsschlag) | `data/ra-de/` | the user's Bottles install (EA re-release, 1.2 GB, also holds the fan add-on "The Lost Files", not used) | copied and checked 2026-12-09 |
+| English ("Red Alert") | `data/ra-en/` | later (EA's 2008 freeware CD image or an installed game) | open |
+
+What the game opens (`CODE/INIT.CPP`): `REDALERT.MIX` (inside: `LOCAL.MIX` with the text table, `HIRES.MIX`,
+`LORES.MIX`, `NCHIRES.MIX`, `SPEECH.MIX`), `MAIN.MIX` (inside: `CONQUER.MIX`, `GENERAL.MIX`, `SOUNDS.MIX`,
+`SCORES.MIX` music, `MOVIES1/2.MIX`, the theatres `TEMPERAT/SNOW/INTERIOR.MIX`, `ALLIES/RUSSIAN.MIX`), and the
+expansions `EXPAND.MIX`, `EXPAND2.MIX`, `HIRES1.MIX`, `LORES1.MIX`. In the German install `MAIN.MIX`
+(879 MB) holds the movies of **both** CDs, so no CD change is needed.
+
+MIX archives store only CRC ids, and their headers are encrypted (RSA key in `CODE/CONST.CPP` + Blowfish).
+`tools/mix.py` reads them (also nested ones); `tools/check-data.py` checks a data folder.
+
+Where the language lives:
+
+- **Data**: the text table is always called `CONQUER.ENG` (in the German data it is German), EVA speech is
+  in `SPEECH.MIX`, movies in `MOVIES*.MIX`, plus pictures with text. So the data folder decides most of it.
+- **Code**: the original makefile built one EXE per language (`WMAKE WIN32=1 GERMAN=1`). `GERMAN` appears in
+  44 places, `ENGLISH` in 23: dialog positions and widths for longer German words, the CD names, the
+  expansion mission names (`EXPAND.CPP`), score screen layout, registry key. So each language is also its
+  own build (`RA_LANG=de|en` → `-DGERMAN=1` / `-DENGLISH=1`).
+
+German data checked with `tools/check-data.py` (all archives readable, language recognised from
+`CONQUER.ENG`):
+
+| File | SHA-256 |
+|---|---|
+| `REDALERT.MIX` | `1880619a1ccfeace…` |
+| `MAIN.MIX` | `a760f405a93d6346…` |
+| `EXPAND.MIX` | `fee5052a0e970c5b…` |
+| `EXPAND2.MIX` | `7092142b6ee8bc4c…` |
+
+The data is far larger than in the earlier ports (UW1 12 MB, Quake 18 MB, Unreal intro 84 MiB), almost all
+of it movies and music. The MRAM image gets only what is needed; movies come later (L6).
 
 ## What does not work on bare metal as is
 
