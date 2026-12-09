@@ -18,7 +18,7 @@ from mix import open_path  # noqa: E402
 
 NESTED = {
     "REDALERT.MIX": ["LOCAL.MIX", "HIRES.MIX", "LORES.MIX", "NCHIRES.MIX", "SPEECH.MIX"],
-    "MAIN.MIX": ["CONQUER.MIX", "GENERAL.MIX", "SOUNDS.MIX", "SCORES.MIX", "MOVIES1.MIX", "ALLIES.MIX",
+    "MAIN.MIX": ["CONQUER.MIX", "GENERAL.MIX", "SOUNDS.MIX", "SCORES.MIX", "MOVIES1.MIX", "MOVIES2.MIX", "ALLIES.MIX",
                  "RUSSIAN.MIX", "TEMPERAT.MIX", "SNOW.MIX", "INTERIOR.MIX"],
 }
 OPTIONAL = ["EXPAND.MIX", "EXPAND2.MIX", "HIRES1.MIX", "LORES1.MIX"]
@@ -75,6 +75,15 @@ def main(argv):
             print(f"ok      {name}: {len(m.entries)} entries")
         else:
             print(f"absent  {name} (optional)")
+
+    # files outside the archives: the game looks there when a name is in no MIX file (CCFILE.CPP)
+    loose = {}
+    for f in os.listdir(folder):
+        ext = os.path.splitext(f)[1].upper()
+        if ext in (".AUD", ".VQA", ".VQP"):
+            loose[ext] = loose.get(ext, 0) + 1
+    if loose:
+        print("loose   " + ", ".join(f"{n} {e}" for e, n in sorted(loose.items())) + " files next to the archives")
 
     lang = None
     path = find(folder, "REDALERT.MIX")

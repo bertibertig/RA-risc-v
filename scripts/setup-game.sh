@@ -6,8 +6,10 @@
 # Two language versions are supported; each has its own data folder and its own build (RA_LANG=de|en):
 #   de  German "Alarmstufe Rot". Default source: the Bottles install
 #       ~/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert
-#   en  English "Red Alert". No default yet: give an installed game folder, a CD folder or a CD image
-#       (.iso, e.g. EA's 2008 freeware Allied/Soviet disc).
+#   en  English "Red Alert". Default source: the second Bottles install
+#       ~/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert-english
+#   Any language also works from another installed game folder, a CD folder or a CD image (.iso, e.g. EA's
+#   2008 freeware Allied/Soviet disc).
 # Override the source with the argument or $RA_DATA_DE / $RA_DATA_EN.
 #
 # Folders are copied whole (reflink copy where the file system allows). From a CD only the MIX files are
@@ -24,7 +26,7 @@ while [ $# -gt 0 ]; do
 done
 case "$LANG_RA" in
 de) SRC=${1:-${RA_DATA_DE:-$HOME/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert}} ;;
-en) SRC=${1:-$RA_DATA_EN} ;;
+en) SRC=${1:-${RA_DATA_EN:-$HOME/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert-english}} ;;
 *) echo "usage: scripts/setup-game.sh --lang de|en [source]" >&2; exit 1 ;;
 esac
 DEST=$ROOT/data/ra-$LANG_RA

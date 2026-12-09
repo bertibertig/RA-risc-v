@@ -6,7 +6,7 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
 | # | Milestone | Status | Date |
 |---|---|---|---|
 | M0 | Repo, submodules, plan, docs, `hello` and C++ test run | done | 2026-12-09 |
-| M1 | Game data (German done, English later); inventory of files, asm routines, DirectX calls; Watcom → GCC header | in progress | |
+| M1 | Game data (German and English done); inventory of files, asm routines, DirectX calls; Watcom → GCC header | in progress | |
 | M2 | Host build: title screen and menu | open | |
 | M3 | Host build playable, sound, input recording + frame hashes, instructions/frame | open | |
 | M4 | RV32 bare-metal build links | open | |
@@ -42,6 +42,10 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
   and own data folder per language.
 - German data: the user's Bottles install copied to `data/ra-de/` (ignored by git) by
   `scripts/setup-game.sh --lang de`; `tools/check-data.py`: all 19 archives readable, text table German.
-- English data: later; the setup script and the check are ready for it.
+- English data (2026-12-10): the user's second Bottles install copied to `data/ra-en/` by
+  `scripts/setup-game.sh --lang en` (now the default source); check: all archives readable, text table
+  English. Difference found: the English version keeps the expansion music (17 tracks) and 96 movies as
+  loose files next to the archives; the game finds them after searching the MIX files, so the VP data
+  image must include them.
 - New `tools/mix.py` reads the game's MIX archives, including the encrypted headers (RSA key from the
   source + Blowfish) and archives inside archives.

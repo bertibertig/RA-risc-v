@@ -17,8 +17,7 @@ DirectX/Windows layer with a bare-metal one and its x86 assembly with C/C++.
 ## Status
 
 M0: repository, plan and feasibility study; the bare-metal BSP and VP++ patches from the earlier ports;
-`hello` and a C++ runtime test build and run on the VP. German game data copied and checked; English data
-follows. Next: inventory of the code to build (M1), then a host build (M2), in both languages.
+`hello` and a C++ runtime test build and run on the VP. German and English game data copied and checked. Next: inventory of the code to build (M1), then a host build (M2), in both languages.
 
 ## Dependencies
 
@@ -41,7 +40,7 @@ make vp                                   # build RISC-V VP++ with the project p
 make run-hello                            # bring-up test on the VP (VNC on localhost:5900)
 make run-cxxtest                          # C++ runtime test on the VP (prints PASS)
 scripts/setup-game.sh --lang de          # German game (default source: the Bottles install) → data/ra-de
-scripts/setup-game.sh --lang en /path/to/game-or-cd.iso   # English game → data/ra-en
+scripts/setup-game.sh --lang en          # English game (default source: the second Bottles install) → data/ra-en
 make check-data RA_LANG=de                # check the data: archives readable, language as expected
 ```
 
@@ -55,10 +54,10 @@ and its own build, chosen with `RA_LANG=de` (default) or `RA_LANG=en`:
 | Language | Data folder | Source |
 |---|---|---|
 | German | `data/ra-de/` | installed game, by default the Bottles install `~/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert` |
-| English | `data/ra-en/` | installed game, CD folder or CD image (e.g. EA's 2008 freeware disc), to be added |
+| English | `data/ra-en/` | installed game, by default the Bottles install `~/.local/share/bottles/bottles/Command-and-Conquer---Alarmstufe-Rot/drive_c/Games/Command and Conquer Red Alert-english` |
 
 `scripts/setup-game.sh --lang de|en [source]` copies the game into the data folder (game folders whole,
-from a CD only the MIX files) and runs `tools/check-data.py`, which opens every archive the game needs and
+from a CD only the MIX files; another folder or CD image can be given as `source`) and runs `tools/check-data.py`, which opens every archive the game needs and
 recognises the language from the text table. `data/` is ignored by git: the copyrighted game data is never
 committed. For the VP the data is packed into an image under `build/`.
 

@@ -3,7 +3,8 @@
 ## Next (M1)
 
 - [x] German game data in `data/ra-de/`, checked (tools/check-data.py)
-- [ ] English game data in `data/ra-en/` (source to be named by the user)
+- [x] English game data in `data/ra-en/`, checked
+- [ ] Data image (`mkimage.py`): which MIX files and loose files per language; movies separate (L6)
 - [ ] Confirm the frame-rate targets (plan.md: 20 / 30 / 60 FPS)
 - [ ] List the files of the Win95 build (`CODE/MAKEFILE`, `WIN32LIB` makefiles) and what each needs
 - [ ] List every asm routine used by those files; find the Remastered C++ counterpart for each

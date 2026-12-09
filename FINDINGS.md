@@ -44,13 +44,23 @@ Two language versions are supported, each in its own folder under `data/` (ignor
 | Language | Folder | Source | Status |
 |---|---|---|---|
 | German ("Alarmstufe Rot", 3.03 with Gegenangriff/Vergeltungsschlag) | `data/ra-de/` | the user's Bottles install (EA re-release, 1.2 GB, also holds the fan add-on "The Lost Files", not used) | copied and checked 2026-12-09 |
-| English ("Red Alert") | `data/ra-en/` | later (EA's 2008 freeware CD image or an installed game) | open |
+| English ("Red Alert", 3.03 with Counterstrike/Aftermath) | `data/ra-en/` | the user's second Bottles install (`…/Command and Conquer Red Alert-english`, 2.4 GB) | copied and checked 2026-12-10 |
 
 What the game opens (`CODE/INIT.CPP`): `REDALERT.MIX` (inside: `LOCAL.MIX` with the text table, `HIRES.MIX`,
 `LORES.MIX`, `NCHIRES.MIX`, `SPEECH.MIX`), `MAIN.MIX` (inside: `CONQUER.MIX`, `GENERAL.MIX`, `SOUNDS.MIX`,
 `SCORES.MIX` music, `MOVIES1/2.MIX`, the theatres `TEMPERAT/SNOW/INTERIOR.MIX`, `ALLIES/RUSSIAN.MIX`), and the
 expansions `EXPAND.MIX`, `EXPAND2.MIX`, `HIRES1.MIX`, `LORES1.MIX`. In the German install `MAIN.MIX`
-(879 MB) holds the movies of **both** CDs, so no CD change is needed.
+(879 MB) holds the movies of **both** CDs, so no CD change is needed; the English `MAIN.MIX` (1.33 GB)
+too. The two versions do not pack the same way:
+
+| | German | English |
+|---|---|---|
+| `MOVIES1.MIX` / `MOVIES2.MIX` entries | 68 / 55 | 62 / 57 |
+| music in `SCORES.MIX` | 39 tracks | 22 tracks, the expansion music as 17 loose `.AUD` files |
+| loose movies (`.VQA`) next to the archives | 12 | 96 |
+
+The game looks for a file in all MIX archives first and then on disk (`CCFileClass::Is_Available`), so
+the loose files are part of the data and must go into the VP's data image as well.
 
 MIX archives store only CRC ids, and their headers are encrypted (RSA key in `CODE/CONST.CPP` + Blowfish).
 `tools/mix.py` reads them (also nested ones); `tools/check-data.py` checks a data folder.
@@ -64,15 +74,15 @@ Where the language lives:
   expansion mission names (`EXPAND.CPP`), score screen layout, registry key. So each language is also its
   own build (`RA_LANG=de|en` → `-DGERMAN=1` / `-DENGLISH=1`).
 
-German data checked with `tools/check-data.py` (all archives readable, language recognised from
-`CONQUER.ENG`):
+Both data sets checked with `tools/check-data.py` (all archives readable, language recognised from
+`CONQUER.ENG`: German 10,906 bytes, English 9,578 bytes):
 
-| File | SHA-256 |
-|---|---|
-| `REDALERT.MIX` | `1880619a1ccfeace…` |
-| `MAIN.MIX` | `a760f405a93d6346…` |
-| `EXPAND.MIX` | `fee5052a0e970c5b…` |
-| `EXPAND2.MIX` | `7092142b6ee8bc4c…` |
+| File | SHA-256 German | SHA-256 English |
+|---|---|---|
+| `REDALERT.MIX` | `1880619a1ccfeace…` | `ad5ad68a08d1d6bb…` |
+| `MAIN.MIX` | `a760f405a93d6346…` | `7c73ec63f0dbeea3…` |
+| `EXPAND.MIX` | `fee5052a0e970c5b…` | `e144753593161f86…` |
+| `EXPAND2.MIX` | `7092142b6ee8bc4c…` | `e379b23ce6c7af9d…` |
 
 The data is far larger than in the earlier ports (UW1 12 MB, Quake 18 MB, Unreal intro 84 MiB), almost all
 of it movies and music. The MRAM image gets only what is needed; movies come later (L6).

@@ -25,3 +25,7 @@ Short log of how the port was approached, for the presentation (decisions, dead 
   build and the data folder.
 - To look inside the data we needed a MIX reader: the archives hide their tables behind RSA + Blowfish.
   The public key is in the released source, so a 200-line Python tool reads them.
+- English data arrived the next day. Same check, one surprise: the two releases are packed differently.
+  The English one has the expansion music and most movies as loose files next to the archives. Because the
+  game searches the archives first and the disk second, both layouts work — but our data image must carry
+  the loose files too.

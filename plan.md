@@ -37,7 +37,7 @@ same **frame hashes** (Quake's method). Every optimisation is checked that way.
 | Assembly to replace | ~12 game + ~60 library asm files (drawing, shapes, LCW, CRC, ADPCM, …) |
 | Target | `linux32-sc-vp` (RV32IMAFDC, 1 GiB RAM at `0x80000000`), `riscv64-elf-g++` (newlib + libstdc++, `rv32imafc/ilp32f`) |
 | Languages | German (`RA_LANG=de`, default) and English (`RA_LANG=en`): own data folder and own build each (D5) |
-| Game data | `data/ra-de/` (Bottles install, checked), `data/ra-en/` (later); `REDALERT.MIX`, `MAIN.MIX`, expansions |
+| Game data | `data/ra-de/` and `data/ra-en/` (Bottles installs, both checked); `REDALERT.MIX`, `MAIN.MIX`, expansions, loose `.AUD`/`.VQA` |
 | Data in the VP | MRAM image at `0x40000000` (`scripts/mkimage.py`, `bsp/mramfs.c`) |
 | Display | 640×480 (menus) / 640×400 (game), 8-bit palette → palette blitter SCALE 1 → centred on 800×480 |
 | Input | VNC keyboard (`0x12001000`, Linux key codes) and pointer (`0x12000000`, absolute) |
@@ -93,15 +93,15 @@ The language is decided by the data (text table, speech, movies) and by a compil
 (44 `#ifdef GERMAN` places: dialog layouts, CD names, expansion mission names). So, like the original
 makefile, each language is a separate build: `RA_LANG=de|en` selects `-DGERMAN=1` / `-DENGLISH=1`, the
 build folder `build/rv32/ra-<lang>/` and the data folder `data/ra-<lang>/`. Every milestone from M2 on is
-checked in both languages (screenshots of the menu in each, frame hashes per language). English data follows
-later; until then the English build is built and checked as far as it goes without data.
+checked in both languages (screenshots of the menu in each, frame hashes per language). Both data sets are
+in place (2026-12-10).
 
 ## Milestones
 
 | # | Milestone |
 |---|---|
 | M0 | Repo, submodules, plan, docs, BSP from the UW1 port, `hello` and C++ test build and run |
-| M1 | Game data in `data/ra-de` (done) and `data/ra-en` (later); inventory of every file to build, every asm routine and DirectX/Windows call; compatibility header for Watcom → GCC |
+| M1 | Game data in `data/ra-de` and `data/ra-en` (done); inventory of every file to build, every asm routine and DirectX/Windows call; compatibility header for Watcom → GCC |
 | M2 | Host build (x86-64, SDL2 or headless) of CODE + WIN32LIB with C versions of the asm: title screen and menu |
 | M3 | Host build playable: mission 1 and skirmish, sound; input recording + frame hashes; instructions per frame (`perf stat`) |
 | M4 | RV32 bare-metal build links (newlib, libstdc++, no exceptions) |
