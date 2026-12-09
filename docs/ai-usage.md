@@ -1,0 +1,8 @@
+# AI usage
+
+This project is developed with Claude Code (Anthropic). Planning, code, measurements and documentation are
+produced in Claude Code sessions directed by me; every session is listed here.
+
+| Date | What |
+|---|---|
+| 2026-12-09 | Feasibility study (FINDINGS.md), plan, milestones, repo setup from the UW1 port, C++ runtime test, game data script |

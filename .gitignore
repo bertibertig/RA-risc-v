@@ -1,0 +1,10 @@
+# game data (scripts/setup-game.sh): never committed
+data/
+build/
+*.o
+*.d
+*.elf
+*.map
+*.dis
+ds_1307_*
+__pycache__/

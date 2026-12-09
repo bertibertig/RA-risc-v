@@ -1,0 +1,8 @@
+[submodule "third_party/CnC_Red_Alert"]
+	path = third_party/CnC_Red_Alert
+	url = https://github.com/electronicarts/CnC_Red_Alert.git
+	ignore = dirty
+[submodule "third_party/riscv-vp-plusplus"]
+	path = third_party/riscv-vp-plusplus
+	url = https://github.com/ics-jku/riscv-vp-plusplus.git
+	ignore = dirty

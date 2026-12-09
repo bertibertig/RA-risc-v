@@ -1,0 +1,126 @@
+# Top-level build for the bare-metal software.
+#
+#   make setup              copy the Red Alert game data into data/ra (scripts/setup-game.sh)
+#   make vp                 build RISC-V VP++ with the project patches (release)
+#   make hello              build apps/hello for RV32 (bring-up test from the Quake port)
+#   make run-hello          run apps/hello on the VP (VNC on port 5900)
+#   make cxxtest            build apps/cxxtest (C++ runtime check: constructors, new/delete, virtuals)
+#   make run-cxxtest        run it on the VP
+#
+# The Red Alert targets (ra, run-ra, host build) follow from M1 on (plan.md).
+#
+# Toolchain prefix: auto-detected (Arch: riscv64-elf-, course toolchain: riscv64-unknown-elf-),
+# override with CROSS=...
+
+XLEN    ?= 32
+# extra ISA extensions, e.g. ISA_EXT=_zba_zbb_zbs (bit manipulation; the VP's ISS supports them)
+ISA_EXT ?=
+OPT     ?= -O2
+
+ifndef CROSS
+  ifneq ($(shell command -v riscv64-elf-gcc 2>/dev/null),)
+    CROSS := riscv64-elf-
+  else ifneq ($(shell command -v riscv64-unknown-elf-gcc 2>/dev/null),)
+    CROSS := riscv64-unknown-elf-
+  else
+    CROSS := riscv64-elf-
+  endif
+endif
+
+CC      := $(CROSS)gcc
+CXX     := $(CROSS)g++
+OBJDUMP := $(CROSS)objdump
+SIZE    := $(CROSS)size
+
+ifeq ($(XLEN),32)
+  MARCH := rv32imafdc_zicsr_zifencei$(ISA_EXT)
+  # The Arch Linux toolchain only ships an rv32imafc/ilp32f newlib; the course
+  # toolchain also has rv32imafdc/ilp32d. Pick the best available ABI.
+  ifneq ($(shell $(CC) -print-multi-lib 2>/dev/null | grep -c '^rv32imafdc/ilp32d'),0)
+    MABI ?= ilp32d
+  else
+    MABI ?= ilp32f
+  endif
+else ifeq ($(XLEN),64)
+  MARCH := rv64imafdc_zicsr_zifencei$(ISA_EXT)
+  MABI  := lp64d
+else
+  $(error XLEN must be 32 or 64)
+endif
+
+BUILD   := build/rv$(XLEN)$(if $(VARIANT),-$(VARIANT))
+RA      := third_party/CnC_Red_Alert
+
+ARCHFLAGS := -march=$(MARCH) -mabi=$(MABI) -mcmodel=medany
+CFLAGS    := $(ARCHFLAGS) $(OPT) -g -std=gnu11 -Wall -Wextra -ffunction-sections -fdata-sections -Ibsp -Ibsp/include
+# Red Alert is C++ (Watcom C++ 10.6, 1996): no exceptions or RTTI needed on the board
+CXXFLAGS  := $(ARCHFLAGS) $(OPT) -g -std=gnu++17 -Wall -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti \
+             -Ibsp -Ibsp/include
+ASFLAGS   := $(ARCHFLAGS) -g -Ibsp
+# (recursive '=' so that $@ is expanded per target)
+LDFLAGS    = $(ARCHFLAGS) -nostartfiles -nostdlib -T bsp/link.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
+             -Wl,-Map=$@.map
+LDLIBS    := -Wl,--start-group -lc -lm -lgcc -Wl,--end-group
+LDLIBSXX  := -Wl,--start-group -lstdc++ -lsupc++ -lc -lm -lgcc -Wl,--end-group
+
+BSP_SRCS  := bsp/crt0.S bsp/bsp.c bsp/syscalls.c bsp/mramfs.c bsp/trap.c
+BSP_OBJS  := $(patsubst %,$(BUILD)/%.o,$(BSP_SRCS))
+
+HELLO_OBJS := $(BUILD)/apps/hello/main.c.o
+CXXTEST_OBJS := $(BUILD)/apps/cxxtest/main.cpp.o
+
+# rebuild everything when the compiler flags change (OPT, ISA_EXT, ...)
+FLAGS_STAMP := $(BUILD)/.flags
+FLAGS_NOW   := $(CC) $(CFLAGS) | $(CXXFLAGS) | $(ASFLAGS)
+$(FLAGS_STAMP): FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(FLAGS_NOW)' | cmp -s - $@ || echo '$(FLAGS_NOW)' > $@
+FORCE:
+
+.PHONY: FORCE all setup vp hello run-hello cxxtest run-cxxtest clean disasm-hello
+
+all: hello cxxtest
+
+setup:
+	scripts/setup-game.sh
+
+vp:
+	scripts/build-vp.sh
+
+hello: $(BUILD)/hello.elf
+
+$(BUILD)/hello.elf: $(BSP_OBJS) $(HELLO_OBJS) bsp/link.ld
+	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(HELLO_OBJS) $(LDLIBS)
+	$(SIZE) $@
+
+run-hello: $(BUILD)/hello.elf
+	scripts/run-vp.sh --xlen $(XLEN) $<
+
+disasm-hello: $(BUILD)/hello.elf
+	$(OBJDUMP) -d $< > $(BUILD)/hello.dis
+
+cxxtest: $(BUILD)/cxxtest.elf
+
+$(BUILD)/cxxtest.elf: $(BSP_OBJS) $(CXXTEST_OBJS) bsp/link.ld
+	$(CXX) $(LDFLAGS) -o $@ $(BSP_OBJS) $(CXXTEST_OBJS) $(LDLIBSXX)
+	$(SIZE) $@
+
+run-cxxtest: $(BUILD)/cxxtest.elf
+	scripts/run-vp.sh --xlen $(XLEN) $<
+
+$(BUILD)/%.c.o: %.c $(FLAGS_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -MMD -c -o $@ $<
+
+$(BUILD)/%.cpp.o: %.cpp $(FLAGS_STAMP)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -MMD -c -o $@ $<
+
+$(BUILD)/%.S.o: %.S $(FLAGS_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -MMD -c -o $@ $<
+
+clean:
+	rm -rf build
+
+-include $(shell find $(BUILD) -name '*.d' 2>/dev/null)

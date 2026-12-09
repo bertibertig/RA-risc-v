@@ -1,0 +1,98 @@
+# Command & Conquer: Red Alert on Bare-Metal RISC-V VP++
+
+Port of *Command & Conquer: Red Alert* (Westwood, 1996) to run bare-metal on the `linux32-sc-vp` platform of
+[RISC-V VP++](https://github.com/ics-jku/riscv-vp-plusplus), with VNC display/input and the PCM audio device
+from the Unreal port. Fourth port after Quake ([quake-riscv-vpp](https://github.com/bertibertig/quake-riscv-vpp)),
+Unreal and Ultima Underworld ([ultima-underworld-risc-v](https://github.com/bertibertig/ultima-underworld-risc-v)).
+
+The game code is the original 1996 source released by EA:
+[electronicarts/CnC_Red_Alert](https://github.com/electronicarts/CnC_Red_Alert). This project replaces its
+DirectX/Windows layer with a bare-metal one and its x86 assembly with C/C++.
+
+- Plan: [plan.md](plan.md) · feasibility: [FINDINGS.md](FINDINGS.md)
+- Progress: [docs/milestones.md](docs/milestones.md) · todo: [docs/todo.md](docs/todo.md) · process log: [docs/process.md](docs/process.md)
+- How it works: [docs/implementation.md](docs/implementation.md) · optimisations: [docs/optimization.md](docs/optimization.md)
+- Performance history: [docs/results/perf-history.md](docs/results/perf-history.md) · playtest checklist: [docs/playtest.md](docs/playtest.md)
+
+## Status
+
+M0: repository, plan and feasibility study; the bare-metal BSP and VP++ patches from the earlier ports;
+`hello` and a C++ runtime test build and run on the VP. Next: game data and an inventory of the code to
+build (M1), then a host build (M2).
+
+## Dependencies
+
+Same as the earlier ports (see the [Quake README](https://github.com/bertibertig/quake-riscv-vpp#dependencies)
+for the full package lists): a C++ compiler, CMake, Boost, libvncserver, nlohmann-json (to build VP++),
+the bare-metal RISC-V toolchain with newlib and libstdc++ (`riscv64-elf-gcc`, `riscv64-elf-newlib`), Python 3
+with Pillow, a VNC viewer, and `7z` to read CD images.
+
+```bash
+sudo pacman -S --needed base-devel git cmake python python-pillow boost boost-libs libvncserver nlohmann-json \
+    riscv64-elf-gcc riscv64-elf-newlib riscv64-elf-binutils tigervnc p7zip
+```
+
+## Getting started
+
+```bash
+git clone --recursive https://github.com/bertibertig/RA-risc-v.git
+cd RA-risc-v
+make vp                                   # build RISC-V VP++ with the project patches (several minutes)
+make run-hello                            # bring-up test on the VP (VNC on localhost:5900)
+make run-cxxtest                          # C++ runtime test on the VP (prints PASS)
+scripts/setup-game.sh /path/to/RA.iso     # copy REDALERT.MIX + MAIN.MIX into data/ra
+```
+
+Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
+
+## Game data (not in the repository)
+
+Red Alert is freeware since 2008 (EA's Allied/Soviet CD images) and part of the C&C Ultimate Collection.
+`scripts/setup-game.sh` takes a CD image, a CD folder or an installed game folder (or `RA_DATA=...`) and
+copies `REDALERT.MIX` and `MAIN.MIX` (plus expansion MIX files if present) to `data/ra/`. The data is packed
+into an image under `build/` for the VP; the original files are never used directly and never committed.
+
+## Layout
+
+```
+RA-risc-v/
+├── README.md, plan.md, FINDINGS.md   overview, plan with decisions, feasibility study
+├── LICENSE                           GPL v3 (as the Red Alert source)
+├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data setup
+├── apps/
+│   ├── hello/main.c                  bring-up test: UART, framebuffer test pattern, keys/pointer echo
+│   └── cxxtest/main.cpp              C++ runtime test: global constructors, new/delete, virtual calls
+├── bsp/                              bare-metal board support (no OS), from the UW1/Unreal ports
+│   ├── crt0.S                        start: stack, .bss, constructors, main
+│   ├── bsp.c / bsp.h / platform.h    UART, timers, VNC framebuffer and input, power-off
+│   ├── syscalls.c / posix.c          newlib system calls, POSIX bits (dirs, chdir, rename …)
+│   ├── mramfs.c / mramfs.h           read-only file system over the data image in MRAM, RAM copy-on-write
+│   ├── trap.c                        trap handler (prints the cause)
+│   ├── link.ld                       memory layout
+│   └── include/                      dirent.h, utime.h for newlib
+├── patches/riscv-vp-plusplus/        VP++: 0001 region profiler, 0002 palette blitter, 0003 PCM audio device,
+│                                     0004 blitter 16-bit mode, 0005 blitter response status
+├── scripts/
+│   ├── setup-game.sh                 copy the Red Alert MIX files into data/ra
+│   ├── build-vp.sh / run-vp.sh       apply the VP++ patches and build the VP / run an ELF on it
+│   ├── mkimage.py                    data image for the VP's MRAM (read by bsp/mramfs.c)
+│   ├── profile.py                    region profile → functions (VP_PROFILE)
+│   └── vnc-screenshot.py / vnc-record.py   screenshot / WebM recording over VNC
+├── third_party/                      submodules: riscv-vp-plusplus, CnC_Red_Alert (EA source)
+└── docs/
+    ├── implementation.md             how the port works (for the presentation)
+    ├── optimization.md               every optimisation with before/after numbers
+    ├── milestones.md, process.md     progress with screenshots/videos, process log
+    ├── todo.md, playtest.md          open items, playtest checklist
+    ├── ai-usage.md                   how AI was used
+    ├── results/perf-history.md       one line per measurement
+    └── screenshots/, videos/         PNG and WebM
+```
+
+Not in the repository: `data/` (game data), `build/` (builds and data images).
+
+## Licence
+
+Red Alert's source is GPL v3 with additional terms (see `third_party/CnC_Red_Alert/LICENSE.md`); this
+project's own code is GPL v3 as well. No game data is included; you must own the game (or use EA's
+freeware release).

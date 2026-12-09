@@ -1,0 +1,63 @@
+diff --git a/vp/src/platform/common/palette_blitter.h b/vp/src/platform/common/palette_blitter.h
+--- a/vp/src/platform/common/palette_blitter.h
++++ b/vp/src/platform/common/palette_blitter.h
+@@ -18,6 +18,8 @@
+  *   0x020 SCALE       1 or 2
+  *   0x024 LAST_CYCLES modelled duration of the last blit in clock cycles (read-only)
+  *   0x028 COUNT       number of finished blits (read-only)
++ *   0x02C FORMAT      source pixel format: 8 = 8-bit indexed through the palette (default),
++ *                     16 = RGB565 copied as is (unreal-risc-v: 2x scaled present of a 16-bit frame)
+  *   0x400 PALETTE     256 x 32 bit, RGB565 in bits 15..0
+  *
+  * Timing model (approximately-timed, per source line, 100 MHz like the core):
+@@ -61,7 +63,7 @@
+ 	sc_core::sc_event start_event;
+ 	bool busy = false;
+ 	uint32_t src = 0, src_stride = 0, width = 0, height = 0, dst = 0, dst_stride = 0, scale = 1;
+-	uint32_t last_cycles = 0, count = 0;
++	uint32_t last_cycles = 0, count = 0, format = 8;
+ 	uint32_t palette[256];
+ 
+ 	void transport(tlm::tlm_generic_payload &trans, sc_core::sc_time &delay) {
+@@ -89,6 +91,7 @@
+ 			case 0x018: reg = &dst; break;
+ 			case 0x01C: reg = &dst_stride; break;
+ 			case 0x020: reg = &scale; break;
++			case 0x02C: reg = &format; break;
+ 			case 0x000:
+ 				if (trans.is_write()) {
+ 					if ((*data & 1) && !busy) {
+@@ -149,13 +152,21 @@
+ 		while (true) {
+ 			sc_core::wait(start_event);
+ 			const uint32_t s = (scale == 2) ? 2 : 1;
+-			line.resize(width);
++			const uint32_t bpp = (format == 16) ? 2 : 1;
++			line.resize((size_t)width * bpp);
+ 			out.resize((size_t)width * s);
+ 			uint64_t cycles = 0;
+ 			sc_core::sc_time target_delay = sc_core::SC_ZERO_TIME;
+ 			for (uint32_t y = 0; y < height; y++) {
+-				bus_access(tlm::TLM_READ_COMMAND, src + (uint64_t)y * src_stride, line.data(), width, target_delay);
+-				if (s == 2) {
++				bus_access(tlm::TLM_READ_COMMAND, src + (uint64_t)y * src_stride, line.data(), width * bpp, target_delay);
++				if (bpp == 2) {
++					const uint16_t *px = (const uint16_t *)line.data();
++					if (s == 2) {
++						for (uint32_t x = 0; x < width; x++) out[2 * x] = out[2 * x + 1] = px[x];
++					} else {
++						for (uint32_t x = 0; x < width; x++) out[x] = px[x];
++					}
++				} else if (s == 2) {
+ 					for (uint32_t x = 0; x < width; x++) out[2 * x] = out[2 * x + 1] = palette[line[x]];
+ 				} else {
+ 					for (uint32_t x = 0; x < width; x++) out[x] = palette[line[x]];
+@@ -166,7 +177,7 @@
+ 					           width * s * 2, target_delay);
+ 					writes += burst_cycles((uint64_t)width * s * 2);
+ 				}
+-				cycles += burst_cycles(width) + std::max<uint64_t>(writes, width);
++				cycles += burst_cycles((uint64_t)width * bpp) + std::max<uint64_t>(writes, width);
+ 			}
+ 			sc_core::wait(clock_cycle * (double)cycles + target_delay);
+ 			last_cycles = (uint32_t)cycles;

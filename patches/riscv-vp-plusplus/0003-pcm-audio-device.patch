@@ -1,0 +1,385 @@
+diff --git a/vp/src/platform/common/pcm_audio.h b/vp/src/platform/common/pcm_audio.h
+new file mode 100644
+index 00000000..9b6b69ea
+--- /dev/null
++++ b/vp/src/platform/common/pcm_audio.h
+@@ -0,0 +1,277 @@
++#ifndef RISCV_VP_PCM_AUDIO_H
++#define RISCV_VP_PCM_AUDIO_H
++
++/*
++ * PCM audio device (unreal-risc-v project): plays interleaved signed 16-bit stereo samples that the
++ * guest writes into a ring buffer in RAM. The device fetches new data by DMA (real TLM transactions
++ * over the system bus) as soon as the guest advances WRITE_POS, and hands it to the host:
++ *
++ *   --pcm-wav FILE        write a WAV file. Default "wall" mode: the WAV timeline is the host wall clock
++ *                         since VP start (silence is inserted when the guest falls behind), so it lines up
++ *                         with a VNC screen recording. --pcm-wav-mode stream: all samples back to back
++ *                         (the guest's own time base, e.g. a fixed game time step).
++ *   --pcm-live            play live on the host sound card through SDL2 (if built with SDL2),
++ *                         latency bounded to ~0.3 s (older samples are dropped).
++ *
++ * The device also exposes the host wall clock, so a guest can run its game logic in real time
++ * (simulated time on the VP runs at a different speed than the wall clock).
++ *
++ * Register map (32-bit accesses):
++ *   0x000 ID          read: 0x314D4350 ("PCM1")
++ *   0x004 CTRL        bit 0: enable
++ *   0x008 RATE        sample rate in Hz (frames per second)
++ *   0x00C BUF_BASE    ring buffer address in RAM
++ *   0x010 BUF_SIZE    ring buffer size in bytes (multiple of 4)
++ *   0x014 WRITE_POS   bytes produced by the guest so far (free-running counter); a write starts the DMA
++ *   0x018 READ_POS    bytes consumed by the device so far (read-only, free-running)
++ *   0x01C FRAMES      stereo frames consumed so far (read-only, low 32 bits)
++ *   0x020 WALL_US_LO  host wall clock in microseconds since VP start; reading LO latches HI
++ *   0x024 WALL_US_HI
++ *   0x028 DMA_CYCLES  modelled bus cycles of all DMA transfers so far (read-only, low 32 bits)
++ */
++
++#include <tlm_utils/simple_initiator_socket.h>
++#include <tlm_utils/simple_target_socket.h>
++
++#include <chrono>
++#include <cstdio>
++#include <cstring>
++#include <string>
++#include <systemc>
++#include <vector>
++
++#ifdef VP_PCM_SDL
++#include <SDL2/SDL.h>
++#endif
++
++class PcmAudio : public sc_core::sc_module {
++   public:
++	tlm_utils::simple_target_socket<PcmAudio> tsock;
++	tlm_utils::simple_initiator_socket<PcmAudio> isock;
++
++	static constexpr uint32_t ID = 0x314D4350; /* "PCM1" */
++	static constexpr unsigned BUS_BYTES = 4;
++	static constexpr unsigned BURST_SETUP = 4;
++	static constexpr unsigned CHUNK = 4096; /* bytes per DMA burst */
++
++	SC_HAS_PROCESS(PcmAudio);
++
++	PcmAudio(sc_core::sc_module_name, const std::string &wav_path, bool wav_stream, bool live,
++	         sc_core::sc_time clock_cycle = sc_core::sc_time(10, sc_core::SC_NS))
++	    : clock_cycle(clock_cycle), wav_stream(wav_stream), live(live) {
++		tsock.register_b_transport(this, &PcmAudio::transport);
++		t0 = std::chrono::steady_clock::now();
++		/* host time of the wall-clock timeline's zero, to line the WAV up with a screen recording */
++		fprintf(stderr, "PcmAudio: t0 epoch %.6f\n",
++		        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count());
++		if (!wav_path.empty()) {
++			wav = fopen(wav_path.c_str(), "wb");
++			if (!wav)
++				perror(wav_path.c_str());
++			else
++				fprintf(stderr, "PcmAudio: writing %s (%s timeline)\n", wav_path.c_str(), wav_stream ? "stream" : "wall-clock");
++		}
++#ifndef VP_PCM_SDL
++		if (live)
++			fprintf(stderr, "PcmAudio: built without SDL2, --pcm-live ignored\n");
++#endif
++		SC_THREAD(run);
++	}
++
++	~PcmAudio() {
++		if (wav) {
++			write_wav_header();
++			fclose(wav);
++		}
++#ifdef VP_PCM_SDL
++		if (sdl_dev) SDL_CloseAudioDevice(sdl_dev);
++#endif
++	}
++
++   private:
++	sc_core::sc_time clock_cycle;
++	sc_core::sc_event data_event;
++	std::chrono::steady_clock::time_point t0;
++	uint32_t ctrl = 0, rate = 22050, buf_base = 0, buf_size = 0, write_pos = 0, read_pos = 0, frames = 0;
++	uint32_t wall_hi_latch = 0, dma_cycles = 0;
++	bool wav_stream, live;
++	FILE *wav = nullptr;
++	uint64_t wav_frames = 0, wav_header_at = 0;
++	uint32_t wav_rate = 0;
++#ifdef VP_PCM_SDL
++	SDL_AudioDeviceID sdl_dev = 0;
++	uint32_t sdl_rate = 0;
++#endif
++
++	uint64_t wall_us() const {
++		return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
++	}
++
++	void transport(tlm::tlm_generic_payload &trans, sc_core::sc_time &delay) {
++		uint64_t addr = trans.get_address();
++		uint32_t *data = (uint32_t *)trans.get_data_ptr();
++		trans.set_response_status(tlm::TLM_OK_RESPONSE);
++		delay += clock_cycle;
++		if (trans.get_data_length() != 4 || (addr & 3)) {
++			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
++			return;
++		}
++		const bool wr = trans.is_write();
++		switch (addr) {
++			case 0x000: if (!wr) *data = ID; return;
++			case 0x004: if (wr) ctrl = *data; else *data = ctrl; return;
++			case 0x008: if (wr) rate = *data ? *data : 22050; else *data = rate; return;
++			case 0x00C: if (wr) buf_base = *data; else *data = buf_base; return;
++			case 0x010: if (wr) buf_size = *data & ~3u; else *data = buf_size; return;
++			case 0x014:
++				if (wr) {
++					write_pos = *data;
++					data_event.notify(delay); /* effective at the initiator's local time */
++				} else {
++					*data = write_pos;
++				}
++				return;
++			case 0x018: if (!wr) *data = read_pos; return;
++			case 0x01C: if (!wr) *data = frames; return;
++			case 0x020:
++				if (!wr) {
++					uint64_t t = wall_us();
++					wall_hi_latch = (uint32_t)(t >> 32);
++					*data = (uint32_t)t;
++				}
++				return;
++			case 0x024: if (!wr) *data = wall_hi_latch; return;
++			case 0x028: if (!wr) *data = dma_cycles; return;
++			default:
++				trans.set_response_status(tlm::TLM_ADDRESS_ERROR_RESPONSE);
++				return;
++		}
++	}
++
++	void bus_read(uint64_t addr, uint8_t *buf, unsigned len, sc_core::sc_time &delay) {
++		tlm::tlm_generic_payload trans;
++		trans.set_command(tlm::TLM_READ_COMMAND);
++		trans.set_address(addr);
++		trans.set_data_ptr(buf);
++		trans.set_data_length(len);
++		trans.set_streaming_width(len);
++		trans.set_byte_enable_ptr(nullptr);
++		trans.set_dmi_allowed(false);
++		trans.set_response_status(tlm::TLM_INCOMPLETE_RESPONSE);
++		isock->b_transport(trans, delay);
++		/* SimpleMemory leaves the status at INCOMPLETE; only real error responses count */
++		if (trans.is_response_error() && trans.get_response_status() != tlm::TLM_INCOMPLETE_RESPONSE)
++			SC_REPORT_WARNING("PcmAudio", "bus error during DMA");
++	}
++
++	void write_wav_header() {
++		uint32_t bytes = (uint32_t)(wav_frames * 4);
++		uint8_t h[44];
++		auto w32 = [&](int o, uint32_t v) { h[o] = v; h[o + 1] = v >> 8; h[o + 2] = v >> 16; h[o + 3] = v >> 24; };
++		auto w16 = [&](int o, uint32_t v) { h[o] = v; h[o + 1] = v >> 8; };
++		memcpy(h, "RIFF", 4); w32(4, 36 + bytes); memcpy(h + 8, "WAVEfmt ", 8);
++		w32(16, 16); w16(20, 1); w16(22, 2); w32(24, wav_rate); w32(28, wav_rate * 4); w16(32, 4); w16(34, 16);
++		memcpy(h + 36, "data", 4); w32(40, bytes);
++		long pos = ftell(wav);
++		fseek(wav, 0, SEEK_SET);
++		fwrite(h, 1, 44, wav);
++		fseek(wav, pos < 44 ? 44 : pos, SEEK_SET);
++		fflush(wav);
++	}
++
++	void to_wav(const uint8_t *pcm, uint32_t nframes) {
++		if (!wav) return;
++		if (!wav_rate) {
++			wav_rate = rate;
++			write_wav_header();
++		}
++		if (!wav_stream) {
++			/* wall-clock timeline: the chunk ends "now"; fill the gap with silence if the guest fell behind */
++			int64_t target_start = (int64_t)(wall_us() * (uint64_t)wav_rate / 1000000) - nframes;
++			if (target_start > (int64_t)wav_frames + (int64_t)wav_rate / 20) { /* > 50 ms behind */
++				static const uint8_t zero[4096] = {0};
++				uint64_t gap = (uint64_t)(target_start - (int64_t)wav_frames);
++				while (gap) {
++					uint32_t n = (uint32_t)std::min<uint64_t>(gap, sizeof(zero) / 4);
++					fwrite(zero, 4, n, wav);
++					gap -= n;
++					wav_frames += n;
++				}
++			}
++		}
++		fwrite(pcm, 4, nframes, wav);
++		wav_frames += nframes;
++		if (wav_frames - wav_header_at >= wav_rate) { /* keep the file valid even if the VP is killed */
++			wav_header_at = wav_frames;
++			write_wav_header();
++		}
++	}
++
++	void to_live(const uint8_t *pcm, uint32_t nframes) {
++#ifdef VP_PCM_SDL
++		if (!live) return;
++		if (!sdl_dev || sdl_rate != rate) {
++			if (sdl_dev) SDL_CloseAudioDevice(sdl_dev);
++			sdl_dev = 0;
++			if (!SDL_WasInit(SDL_INIT_AUDIO) && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
++				fprintf(stderr, "PcmAudio: SDL audio init failed: %s\n", SDL_GetError());
++				live = false;
++				return;
++			}
++			SDL_AudioSpec want, have;
++			SDL_zero(want);
++			want.freq = rate;
++			want.format = AUDIO_S16LSB;
++			want.channels = 2;
++			want.samples = 1024;
++			sdl_dev = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
++			if (!sdl_dev) {
++				fprintf(stderr, "PcmAudio: no SDL audio device: %s\n", SDL_GetError());
++				live = false;
++				return;
++			}
++			sdl_rate = rate;
++			SDL_PauseAudioDevice(sdl_dev, 0);
++			fprintf(stderr, "PcmAudio: live output %u Hz\n", rate);
++		}
++		/* bounded latency: if more than 0.3 s is queued (guest faster than real time), drop the backlog */
++		if (SDL_GetQueuedAudioSize(sdl_dev) > rate * 4 * 3 / 10)
++			SDL_ClearQueuedAudio(sdl_dev);
++		SDL_QueueAudio(sdl_dev, pcm, nframes * 4);
++#else
++		(void)pcm;
++		(void)nframes;
++#endif
++	}
++
++	void run() {
++		std::vector<uint8_t> buf(CHUNK);
++		while (true) {
++			sc_core::wait(data_event);
++			if (!(ctrl & 1) || !buf_size) {
++				read_pos = write_pos;
++				continue;
++			}
++			sc_core::sc_time delay = sc_core::SC_ZERO_TIME;
++			uint64_t cycles = 0;
++			/* more than one ring of backlog cannot be valid: skip to the last ring's worth */
++			if (write_pos - read_pos > buf_size) read_pos = write_pos - buf_size;
++			while (read_pos != write_pos) {
++				uint32_t off = read_pos % buf_size;
++				uint32_t n = std::min<uint32_t>({write_pos - read_pos, buf_size - off, CHUNK});
++				n &= ~3u;
++				if (!n) break;
++				bus_read(buf_base + off, buf.data(), n, delay);
++				cycles += BURST_SETUP + (n + BUS_BYTES - 1) / BUS_BYTES;
++				to_wav(buf.data(), n / 4);
++				to_live(buf.data(), n / 4);
++				read_pos += n;
++				frames += n / 4;
++			}
++			dma_cycles += (uint32_t)cycles;
++			sc_core::wait(clock_cycle * (double)cycles + delay);
++		}
++	}
++};
++
++#endif /* RISCV_VP_PCM_AUDIO_H */
+diff --git a/vp/src/platform/linux/CMakeLists.txt b/vp/src/platform/linux/CMakeLists.txt
+index 2c521ec1..97cc23eb 100644
+--- a/vp/src/platform/linux/CMakeLists.txt
++++ b/vp/src/platform/linux/CMakeLists.txt
+@@ -7,6 +7,14 @@ set(LIBS platform-common gdb-mc
+ 	systemc
+ 	pthread)
+ 
++# unreal-risc-v: live output of the PCM audio device (optional)
++find_package(SDL2 QUIET)
++if(SDL2_FOUND)
++	add_compile_definitions(VP_PCM_SDL)
++	list(APPEND LIBS SDL2::SDL2)
++	message(STATUS "PCM audio device: live output through SDL2")
++endif()
++
+ # Linux for RV32 with single worker core
+ add_executable(linux32-sc-vp ${SOURCES})
+ target_compile_definitions(linux32-sc-vp PUBLIC
+diff --git a/vp/src/platform/linux/linux_main.cpp b/vp/src/platform/linux/linux_main.cpp
+index d027cb9d..760056f2 100644
+--- a/vp/src/platform/linux/linux_main.cpp
++++ b/vp/src/platform/linux/linux_main.cpp
+@@ -70,6 +70,7 @@
+ #include "platform/common/tagged_memory.h"
+ #include "platform/common/vncsimplefb.h"
+ #include "platform/common/palette_blitter.h" /* quake-riscv-vpp */
++#include "platform/common/pcm_audio.h"       /* unreal-risc-v */
+ #include "platform/common/vncsimpleinputkbd.h"
+ #include "platform/common/vncsimpleinputptr.h"
+ #include "prci.h"
+@@ -153,6 +154,8 @@ struct LinuxOptions : public Options {
+ 	addr_t vncsimpleinputkbd_end_addr = 0x12001fff;
+ 	addr_t palette_blitter_start_addr = 0x13000000; /* quake-riscv-vpp */
+ 	addr_t palette_blitter_end_addr = 0x13000fff;
++	addr_t pcm_audio_start_addr = 0x14000000; /* unreal-risc-v */
++	addr_t pcm_audio_end_addr = 0x14000fff;
+ 	addr_t mram_root_start_addr = 0x40000000;
+ 	addr_t mram_root_size = 1024u * 1024u * (unsigned int)(MRAM_SIZE_MB);
+ 	addr_t mram_root_end_addr = mram_root_start_addr + mram_root_size - 1;
+@@ -172,6 +175,10 @@ struct LinuxOptions : public Options {
+ 
+ 	unsigned int vnc_port = 5900;
+ 
++	std::string pcm_wav;               /* unreal-risc-v: PCM audio device output */
++	std::string pcm_wav_mode = "wall";
++	bool pcm_live = false;
++
+ 	bool cheri_purecap = false;
+ 
+ 	LinuxOptions(void) {
+@@ -189,6 +196,9 @@ struct LinuxOptions : public Options {
+ 			("mram-data-image-size", po::value<uint64_t>(&mram_data_size), "MRAM data image size")
+ 			("sd-card-image", po::value<std::string>(&sd_card_image)->default_value(""), "SD-Card image file (size must be multiple of 512 bytes)")
+ 			("vnc-port", po::value<unsigned int>(&vnc_port), "select port number to connect with VNC")
++			("pcm-wav", po::value<std::string>(&pcm_wav), "PCM audio device: write the sound to a WAV file")
++			("pcm-wav-mode", po::value<std::string>(&pcm_wav_mode), "PCM WAV timeline: wall (host wall clock, default) or stream (samples back to back)")
++			("pcm-live", po::bool_switch(&pcm_live), "PCM audio device: play live through SDL2")
+ #ifdef TARGET_RV64Y
+ 			("cheri-purecap", po::bool_switch(&cheri_purecap), "start in cheri purecap mode")
+ #endif
+@@ -314,7 +324,7 @@ int sc_main(int argc, char **argv) {
+ 	if (opt.use_debug_bus) {
+ 		debug_bus = new NetTrace(opt.debug_bus_port);
+ 	}
+-	SimpleBus<NUM_CORES + 2, 21> bus("SimpleBus", debug_bus, opt.break_on_transaction);
++	SimpleBus<NUM_CORES + 3, 22> bus("SimpleBus", debug_bus, opt.break_on_transaction);
+ 	SyscallHandler sys("SyscallHandler");
+ 	SIFIVE_PLIC plic("PLIC", true, NUM_CORES, 53);
+ 	LWRT_CLINT<NUM_CORES> clint("CLINT");
+@@ -337,6 +347,7 @@ int sc_main(int argc, char **argv) {
+ 	VNCSimpleInputPtr vncsimpleinputptr("VNCSimpleInputPtr", vncServer, 10);
+ 	VNCSimpleInputKbd vncsimpleinputkbd("VNCSimpleInputKbd", vncServer, 11);
+ 	PaletteBlitter palette_blitter("PaletteBlitter"); /* quake-riscv-vpp */
++	PcmAudio pcm_audio("PcmAudio", opt.pcm_wav, opt.pcm_wav_mode == "stream", opt.pcm_live); /* unreal-risc-v */
+ 	DebugMemoryInterface dbg_if("DebugMemoryInterface");
+ 	MemoryMappedFile mramRoot("MRAM_Root", opt.mram_root_image, opt.mram_root_size);
+ 	MemoryMappedFile mramData("MRAM_Data", opt.mram_data_image, opt.mram_data_size);
+@@ -407,6 +418,7 @@ int sc_main(int argc, char **argv) {
+ 	bus.ports[18] = new PortMapping(opt.mram_data_start_addr, opt.mram_data_end_addr, mramData);
+ 	bus.ports[19] = new PortMapping(opt.i2c_start_addr, opt.i2c_end_addr, i2c);
+ 	bus.ports[20] = new PortMapping(opt.palette_blitter_start_addr, opt.palette_blitter_end_addr, palette_blitter);
++	bus.ports[21] = new PortMapping(opt.pcm_audio_start_addr, opt.pcm_audio_end_addr, pcm_audio);
+ 	bus.mapping_complete();
+ 
+ 	// connect TLM sockets
+@@ -415,6 +427,7 @@ int sc_main(int argc, char **argv) {
+ 	}
+ 	dbg_if.isock.bind(bus.tsocks[NUM_CORES]);
+ 	palette_blitter.isock.bind(bus.tsocks[NUM_CORES + 1]);
++	pcm_audio.isock.bind(bus.tsocks[NUM_CORES + 2]);
+ 	bus.isocks[0].bind(mem.tsock);
+ 	bus.isocks[1].bind(clint.tsock);
+ 	bus.isocks[2].bind(sys.tsock);
+@@ -436,6 +449,7 @@ int sc_main(int argc, char **argv) {
+ 	bus.isocks[18].bind(mramData.tsock);
+ 	bus.isocks[19].bind(i2c.tsock);
+ 	bus.isocks[20].bind(palette_blitter.tsock);
++	bus.isocks[21].bind(pcm_audio.tsock);
+ 
+ 	// connect interrupt signals/communication
+ 	for (size_t i = 0; i < NUM_CORES; i++) {
