@@ -14,7 +14,7 @@ control gets an entry right away (short, checkable, with the commit hash or "not
 - [ ] `make run-hello` shows the colour bars on VNC and echoes keys/mouse on the UART — 04c013f
 - [ ] `make run-cxxtest` prints `cxxtest: PASS` and powers off — 04c013f
 
-- [ ] `make check-data RA_LANG=de` and `RA_LANG=en` both list `MAIN.MIX/MOVIES2.MIX` and the loose files — not committed yet
+- [ ] `make check-data RA_LANG=de` and `RA_LANG=en` both list `MAIN.MIX/MOVIES2.MIX` and the loose files — 0cef151
 
 ## Languages (from M2 on: check every item in both)
 
