@@ -96,12 +96,39 @@ build folder `build/rv32/ra-<lang>/` and the data folder `data/ra-<lang>/`. Ever
 checked in both languages (screenshots of the menu in each, frame hashes per language). Both data sets are
 in place (2026-12-10).
 
+### Decision D6: prepare the source, never edit the submodule
+
+GCC on Linux cannot read the 1996 tree as it is (upper-case file names included in any spelling,
+`<sys\stat.h>`, DOS end-of-file bytes, files missing from the release). `tools/ci-mirror.py` builds
+`build/ra-src/` from the untouched submodule: a copy of every file without the Ctrl-Z byte, symlinks for
+every spelling the code uses, files missing from the EA release restored from `src/ra-missing/` (same
+layout), then the numbered patches in `patches/CnC_Red_Alert/` applied in order. `tools/ra-patch.sh`
+turns an edit in `build/ra-src` into the next patch. On top come `src/compat/watcom_gcc.h` (force-included:
+Watcom keywords and C library extras) and stub system headers in `src/compat/include/` (Windows, DOS,
+DirectX, Greenleaf). Include search follows Watcom's rule: `"..."` the source's own folder first
+(`-iquote`), `<...>` only the component's include folders.
+
+### Decision D7 (proposal for M2): structure packing as in Watcom (`/zp1`)
+
+The original packs every structure to 1 byte, and the game reads some of them straight from files (shape
+and file headers, saves). `-fpack-struct` would also change the C library's own structures, so instead:
+`watcom_gcc.h` includes every system header the game uses first (their include guards keep them out
+later), then the mirror wraps each Red Alert header and source in `#pragma pack(push, 1)` / `pop`.
+To be checked against the file formats in M2 (`sizeof` tests of the known headers).
+
+### Decision D8 (proposal for M2): keep the DirectX interfaces, back them with the board
+
+The game talks to the screen and sound through a few DirectDraw/DirectSound calls (inventory: 7 and 3
+files). Rather than rewriting those files, the platform layer can implement the same small interfaces:
+surfaces in RAM, `Flip`/`Blt` to the screen via the palette blitter, a sound buffer feeding the PCM device.
+The original drawing code (`GraphicBufferClass`) then stays as it is.
+
 ## Milestones
 
 | # | Milestone |
 |---|---|
 | M0 | Repo, submodules, plan, docs, BSP from the UW1 port, `hello` and C++ test build and run |
-| M1 | Game data in `data/ra-de` and `data/ra-en` (done); inventory of every file to build, every asm routine and DirectX/Windows call; compatibility header for Watcom → GCC |
+| M1 | Game data in `data/ra-de` and `data/ra-en`; inventory of every file to build, every asm routine and DirectX/Windows call; compatibility header for Watcom → GCC; compile trial (done: 208/317 files) |
 | M2 | Host build (x86-64, SDL2 or headless) of CODE + WIN32LIB with C versions of the asm: title screen and menu |
 | M3 | Host build playable: mission 1 and skirmish, sound; input recording + frame hashes; instructions per frame (`perf stat`) |
 | M4 | RV32 bare-metal build links (newlib, libstdc++, no exceptions) |

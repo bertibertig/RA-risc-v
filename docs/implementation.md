@@ -32,6 +32,26 @@ keep the game and swap the bottom layer.
 | Platform layer | screen, keys, mouse, clock, sound — **this is what we write** | `src/plat/` (from M2) |
 | Board support | start without an OS, memory layout, files from the data image, UART | `bsp/` |
 
+## Getting a 1996 compiler's code through a 2026 compiler
+
+The source was written for Watcom C++ on DOS/Windows. We never edit the original files; a script builds a
+prepared copy for GCC, step by step:
+
+```
+ third_party/CnC_Red_Alert   (untouched, as EA released it)
+        │  1. file names: FUNCTION.H is also reachable as function.h, <vqm32\all.h> works
+        │  2. remove the DOS end-of-file byte (Ctrl-Z) at the end of many files
+        │  3. add files EA's release is missing (src/ra-missing: PALETTE.H/.CPP, PHONE.H, PCX.H)
+        │  4. apply our numbered fixes (patches/CnC_Red_Alert/0001 … )
+        ▼
+ build/ra-src                (what GCC compiles)
+        +  watcom_gcc.h      (words Watcom knew: far, near, cdecl, stricmp, _rotl, min/max …)
+        +  stub headers      (windows.h, ddraw.h, dsound.h … just names, no Windows)
+```
+
+Every fix is a small, readable patch, so the difference to the original stays visible. A trial compile
+of all 317 files shows how far we are: 52 compiled at the start, 208 after the steps above.
+
 ## Starting without an operating system
 
 There is no OS on the board: the CPU starts at our `crt0.S`, which sets up the stack, clears memory, runs

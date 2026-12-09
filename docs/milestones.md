@@ -6,7 +6,7 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
 | # | Milestone | Status | Date |
 |---|---|---|---|
 | M0 | Repo, submodules, plan, docs, `hello` and C++ test run | done | 2026-12-09 |
-| M1 | Game data (German and English done); inventory of files, asm routines, DirectX calls; Watcom → GCC header | in progress | |
+| M1 | Game data (German, English); inventory of files, asm routines, DirectX calls; Watcom → GCC layer; compile trial | done (208/317 files compile) | 2026-12-10 |
 | M2 | Host build: title screen and menu | open | |
 | M3 | Host build playable, sound, input recording + frame hashes, instructions/frame | open | |
 | M4 | RV32 bare-metal build links | open | |
@@ -34,7 +34,7 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
 - Decisions D1–D4 in [plan.md](../plan.md): original source with a new platform layer and asm as C; host
   build first; single thread with the 60 Hz clock from the CLINT; palette blitter and PCM device.
 
-## M1 – Game data, German and English (2026-12-09, in progress)
+## M1 – Game data, inventory, compile trial (2026-12-09 – 2026-12-10)
 
 - Goal from the user: the German **and** the English version must both work. Both are needed: the
   language sits in the data (text table, speech, movies) and in the code (44 `#ifdef GERMAN` places, the
@@ -49,3 +49,20 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
   image must include them.
 - New `tools/mix.py` reads the game's MIX archives, including the encrypted headers (RSA key from the
   source + Blowfish) and archives inside archives.
+
+Inventory and compile trial (2026-12-10):
+
+- `tools/inventory.py` reads the original Watcom makefiles: 383 objects, 65 assembly files with 212
+  routines (48 with a Remastered C++ counterpart), Windows/DirectX use per file →
+  [results/m1-inventory.md](results/m1-inventory.md).
+- Source preparation (decision D6 in [plan.md](../plan.md)): `tools/ci-mirror.py` → `build/ra-src`
+  (case-insensitive names, DOS EOF bytes removed, restored files, patches), `src/compat/watcom_gcc.h`,
+  stub headers for Windows/DOS/DirectX/Greenleaf, Watcom include search rules.
+- Four files missing from the EA release restored in `src/ra-missing/CODE` (`PALETTE.H/.CPP`, `PHONE.H`
+  from the Remastered source, `PCX.H` from its use).
+- First 4 patches (`patches/CnC_Red_Alert/`): `extern "C" extern`, placement new, pre-standard templates,
+  `this->` for template base members.
+- `tools/trial-compile.py` (`make trial`): **52 → 208 of 317** C/C++ files pass `-fsyntax-only`, same for
+  German and English; 210/317 with `riscv64-elf-g++` for RV32 →
+  [results/m1-compile-trial.md](results/m1-compile-trial.md). The remaining failures and their fixes are
+  listed in [FINDINGS.md](../FINDINGS.md#m1-inventory-and-compile-trial-2026-12-10).

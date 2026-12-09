@@ -1,0 +1,36 @@
+# Pre-standard templates (Watcom 10.6): template-id in a base clause, friend declarations that would hide the Gcd/Generate_Prime templates, missing typename.
+--- a/CODE/MIXFILE.H
++++ b/CODE/MIXFILE.H
+@@ -41,7 +41,7 @@
+ #include "buff.h"
+ 
+ template<class T>
+-class MixFileClass : public Node<MixFileClass>
++class MixFileClass : public Node<MixFileClass<T> >
+ {
+ 	public:
+ 		char const * Filename;			// Filename of mixfile.
+--- a/CODE/INT.H
++++ b/CODE/INT.H
+@@ -181,8 +181,8 @@
+ 		void DERDecode(const unsigned char *input) {XMP_DER_Decode(&reg[0], input, PRECISION);}
+ 
+ 		// Friend helper functions.
+-		friend Int<PRECISION> Generate_Prime(Straw & rng, int pbits, Int<PRECISION> const * = 0);
+-		friend Int<PRECISION> Gcd(const Int<PRECISION> & a, const Int<PRECISION> & b);
++//		friend Int<PRECISION> Generate_Prime(Straw & rng, int pbits, Int<PRECISION> const * = 0);	// GCC: the templates below (Gcd, Generate_Prime) are used instead
++//		friend Int<PRECISION> Gcd(const Int<PRECISION> & a, const Int<PRECISION> & b);	// GCC: the templates below (Gcd, Generate_Prime) are used instead
+ //		friend bool NextPrime(Int<PRECISION> & p, const Int<PRECISION> & max, bool blumInt=false);
+ //		friend Int<PRECISION> a_exp_b_mod_pq(const Int<PRECISION> & a, const Int<PRECISION> & ep, const Int<PRECISION> & eq, const Int<PRECISION> & p, const Int<PRECISION> & q, const Int<PRECISION> & u);
+ 
+--- a/CODE/SEARCH.H
++++ b/CODE/SEARCH.H
+@@ -656,7 +656,7 @@
+  *   11/02/1996 JLB : Created.                                                                 *
+  *=============================================================================================*/
+ template<class T>
+-IndexClass<T>::NodeElement const * IndexClass<T>::Search_For_Node(int id) const
++typename IndexClass<T>::NodeElement const * IndexClass<T>::Search_For_Node(int id) const
+ {
+ 	/*
+ 	**	If there are no elements in the list, then it certainly can't find any matches.

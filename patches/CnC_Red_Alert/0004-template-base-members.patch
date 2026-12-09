@@ -1,0 +1,121 @@
+# Two-phase lookup: members of a dependent base class need this-> (GCC 16 rejects them even with -fpermissive).
+--- a/CODE/FTIMER.H
++++ b/CODE/FTIMER.H
+@@ -317,7 +317,7 @@
+ inline unsigned long TTimerClass<T>::Value(void) const
+ {
+ 	unsigned long value = Accumulated;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		value += BasicTimerClass<T>::Value();
+ 	}
+ 	return(value);
+@@ -345,7 +345,7 @@
+ inline TTimerClass<T>::operator unsigned long(void) const
+ {
+ 	unsigned long value = Accumulated;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		value += BasicTimerClass<T>::Value();
+ 	}
+ 	return(value);
+@@ -373,7 +373,7 @@
+ inline unsigned long TTimerClass<T>::operator () (void) const
+ {
+ 	unsigned long value = Accumulated;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		value += BasicTimerClass<T>::Value();
+ 	}
+ 	return(value);
+@@ -399,9 +399,9 @@
+ template<class T>
+ void TTimerClass<T>::Stop(void)
+ {
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		Accumulated += BasicTimerClass<T>::operator unsigned long();
+-		Started = 0xFFFFFFFFU;
++		this->Started = 0xFFFFFFFFU;
+ 	}
+ }
+ 
+@@ -423,8 +423,8 @@
+ template<class T>
+ void TTimerClass<T>::Start(void)
+ {
+-	if (Started == 0xFFFFFFFFU) {
+-		Started = Timer();
++	if (this->Started == 0xFFFFFFFFU) {
++		this->Started = this->Timer();
+ 	}
+ }
+ 
+@@ -448,7 +448,7 @@
+ template<class T>
+ inline bool TTimerClass<T>::Is_Active(void) const
+ {
+-	return(Started != 0xFFFFFFFFU);
++	return(this->Started != 0xFFFFFFFFU);
+ }
+ 
+ 
+@@ -562,7 +562,7 @@
+ inline unsigned long CDTimerClass<T>::Value(void) const
+ {
+ 	unsigned long remain = DelayTime;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		unsigned long value = BasicTimerClass<T>::Value();
+ 		if (value < remain) {
+ 			return(remain - value);
+@@ -594,7 +594,7 @@
+ inline CDTimerClass<T>::operator unsigned long(void) const
+ {
+ 	unsigned long remain = DelayTime;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		unsigned long value = BasicTimerClass<T>::Value();
+ 		if (value < remain) {
+ 			return(remain - value);
+@@ -626,7 +626,7 @@
+ inline unsigned long CDTimerClass<T>::operator () (void) const
+ {
+ 	unsigned long remain = DelayTime;
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		unsigned long value = BasicTimerClass<T>::Value();
+ 		if (value < remain) {
+ 			return(remain - value);
+@@ -657,9 +657,9 @@
+ template<class T>
+ void CDTimerClass<T>::Stop(void)
+ {
+-	if (Started != 0xFFFFFFFFU) {
++	if (this->Started != 0xFFFFFFFFU) {
+ 		DelayTime = *this;
+-		Started = 0xFFFFFFFFU;
++		this->Started = 0xFFFFFFFFU;
+ 	}
+ }
+ 
+@@ -682,8 +682,8 @@
+ template<class T>
+ void CDTimerClass<T>::Start(void)
+ {
+-	if (Started == 0xFFFFFFFFU) {
+-		Started = Timer();
++	if (this->Started == 0xFFFFFFFFU) {
++		this->Started = this->Timer();
+ 	}
+ }
+ 
+@@ -707,7 +707,7 @@
+ template<class T>
+ inline bool CDTimerClass<T>::Is_Active(void) const
+ {
+-	return(Started != 0xFFFFFFFFU);
++	return(this->Started != 0xFFFFFFFFU);
+ }
+ 
+ #endif

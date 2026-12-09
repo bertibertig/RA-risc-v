@@ -2,6 +2,10 @@
 #
 #   make setup              copy the Red Alert game data into data/ra-$(RA_LANG) and check it
 #   make check-data         check data/ra-$(RA_LANG): archives readable, language as expected
+#   make ra-src             prepare the Red Alert source for GCC in build/ra-src (tools/ci-mirror.py:
+#                           case-insensitive names, DOS EOF bytes removed, src/ra-missing, patches)
+#   make inventory          files, assembly routines, Windows/DirectX use (docs/results/m1-inventory.md)
+#   make trial              syntax-check every C/C++ file of the original build (docs/results/m1-compile-trial.md)
 #   make vp                 build RISC-V VP++ with the project patches (release)
 #   make hello              build apps/hello for RV32 (bring-up test from the Quake port)
 #   make run-hello          run apps/hello on the VP (VNC on port 5900)
@@ -93,7 +97,7 @@ $(FLAGS_STAMP): FORCE
 	@echo '$(FLAGS_NOW)' | cmp -s - $@ || echo '$(FLAGS_NOW)' > $@
 FORCE:
 
-.PHONY: FORCE all setup check-data vp hello run-hello cxxtest run-cxxtest clean disasm-hello
+.PHONY: FORCE all setup check-data ra-src inventory trial vp hello run-hello cxxtest run-cxxtest clean disasm-hello
 
 all: hello cxxtest
 
@@ -102,6 +106,15 @@ setup:
 
 check-data:
 	python3 -I tools/check-data.py $(RA_DATA) --lang $(RA_LANG)
+
+ra-src:
+	python3 -I tools/ci-mirror.py
+
+inventory:
+	python3 -I tools/inventory.py
+
+trial: ra-src inventory
+	python3 -I tools/trial-compile.py --lang $(RA_LANG)
 
 vp:
 	scripts/build-vp.sh

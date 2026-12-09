@@ -16,6 +16,11 @@ control gets an entry right away (short, checkable, with the commit hash or "not
 
 - [ ] `make check-data RA_LANG=de` and `RA_LANG=en` both list `MAIN.MIX/MOVIES2.MIX` and the loose files — 0cef151
 
+## Build checks
+
+- [ ] `make trial RA_LANG=de` and `make trial RA_LANG=en` both report `208/317 pass` (or more), `build/ra-src` is rebuilt without "patch FAILED" — not committed yet
+- [ ] `make inventory` reports 383 objects, 65 asm files, 1 object without source (PASSEDIT, Westwood Online only) — not committed yet
+
 ## Languages (from M2 on: check every item in both)
 
 - [ ] German build (`RA_LANG=de`): menus, mission briefings, EVA speech and movies in German; dialogs not cut off

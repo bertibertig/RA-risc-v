@@ -1,0 +1,13 @@
+# Placement new: use the C++ library's <new> instead of defining it again (Watcom 10.6 lacked it).
+--- a/CODE/VECTOR.H
++++ b/CODE/VECTOR.H
+@@ -65,8 +65,7 @@
+ #include	<stdlib.h>
+ #include	<stddef.h>
+ 
+-inline void * operator new(size_t , void * pointer) {return(pointer);}
+-inline void * operator new[](size_t , void * pointer) {return(pointer);}
++#include	<new>		// placement new comes from the C++ library (Watcom 10.6 had none)
+ 
+ 
+ /**************************************************************************

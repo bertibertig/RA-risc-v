@@ -29,3 +29,17 @@ Short log of how the port was approached, for the presentation (decisions, dead 
   The English one has the expansion music and most movies as loose files next to the archives. Because the
   game searches the archives first and the disk second, both layouts work — but our data image must carry
   the loose files too.
+
+## 2026-12-10 – M1: what does it take to compile?
+
+- Instead of guessing, a tool read Westwood's own makefiles: 383 files, 65 of them assembly. Another
+  tool tried to compile every file with today's GCC and counted the errors.
+- First run: 52 of 316 files. Most failures were not real problems but 1996 habits: file names in the
+  wrong case, a DOS end-of-file byte, `#include <windows.h>`. Each fixed once for all files → 100.
+- Surprises: EA's release is missing four files (one of them the game's whole palette class); the
+  Remastered source from 2020 has them. And a quiet trap: Linux's C library defines `BIG_ENDIAN`, which
+  would have made the game lay out its map cells for a big-endian CPU.
+- Four small patches to shared headers (templates written before C++ was standardised) → 208 of 317.
+  The rest is a list of the same few Watcom habits; that is M2's work.
+- Rule kept from day one: the original files are never edited; fixes are numbered patches applied to a
+  prepared copy, so the presentation can show exactly what had to change.

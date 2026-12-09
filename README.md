@@ -42,6 +42,7 @@ make run-cxxtest                          # C++ runtime test on the VP (prints P
 scripts/setup-game.sh --lang de          # German game (default source: the Bottles install) → data/ra-de
 scripts/setup-game.sh --lang en          # English game (default source: the second Bottles install) → data/ra-en
 make check-data RA_LANG=de                # check the data: archives readable, language as expected
+make trial RA_LANG=de                     # prepare the source (build/ra-src) and syntax-check every file
 ```
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
@@ -67,11 +68,20 @@ committed. For the VP the data is packed into an image under `build/`.
 RA-risc-v/
 ├── README.md, plan.md, FINDINGS.md   overview, plan with decisions, feasibility study
 ├── LICENSE                           GPL v3 (as the Red Alert source)
-├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data setup, RA_LANG=de|en
+├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data, ra-src/inventory/trial, RA_LANG=de|en
+├── src/
+│   ├── compat/watcom_gcc.h           Watcom C++ → GCC (keywords, C library extras, bool, min/max, BIG_ENDIAN)
+│   ├── compat/include/               stub system headers: windows.h, ddraw.h, dsound.h, dos.h, Greenleaf …
+│   └── ra-missing/CODE/              files missing from the EA release: PALETTE.H/.CPP, PHONE.H, PCX.H
+├── patches/CnC_Red_Alert/            numbered fixes to the 1996 source (applied in build/ra-src, never in the submodule)
 ├── tools/
 │   ├── mix.py                        read MIX archives (encrypted and nested): list, extract, tree
 │   ├── mix-names.txt                 known file names (archives store only CRC ids)
-│   └── check-data.py                 check a data folder: archives readable, language (de/en), SHA-256
+│   ├── check-data.py                 check a data folder: archives readable, language (de/en), SHA-256
+│   ├── inventory.py                  original build: files, assembly routines, Windows/DirectX use
+│   ├── ci-mirror.py                  prepare the source for GCC in build/ra-src (names, EOF bytes, restored files, patches)
+│   ├── ra-patch.sh                   save an edit in build/ra-src as the next patch
+│   └── trial-compile.py              syntax-check every file of the original build, summary of errors
 ├── apps/
 │   ├── hello/main.c                  bring-up test: UART, framebuffer test pattern, keys/pointer echo
 │   └── cxxtest/main.cpp              C++ runtime test: global constructors, new/delete, virtual calls
@@ -98,11 +108,12 @@ RA-risc-v/
     ├── milestones.md, process.md     progress with screenshots/videos, process log
     ├── todo.md, playtest.md          open items, playtest checklist
     ├── ai-usage.md                   how AI was used
-    ├── results/perf-history.md       one line per measurement
+    ├── results/                      perf-history.md, m1-inventory.md, m1-compile-trial.md (generated)
     └── screenshots/, videos/         PNG and WebM
 ```
 
-Not in the repository: `data/` (game data: `ra-de/`, `ra-en/`), `build/` (builds and data images).
+Not in the repository: `data/` (game data: `ra-de/`, `ra-en/`), `build/` (builds, data images, the prepared
+source `build/ra-src/`).
 
 ## Licence
 
