@@ -29,13 +29,13 @@ control gets an entry right away (short, checkable, with the commit hash or "not
 
 ## Host build (reference)
 
-- [ ] `make host RA_LANG=de` and `make host RA_LANG=en` build `build/host-<lang>/ra` without errors or warnings — not committed yet
-- [ ] `make run-host RA_LANG=de RA_SHOTS=15000 RA_QUIT_MS=16000`: log shows "display mode 640x400", "movie ENGLISH.VQA skipped", a screenshot in `build/shots-de/` shows the German main menu ("Neues Spiel starten" …, V3.03) — not committed yet
-- [ ] Same with `RA_LANG=en`: "display mode 640x480", English main menu ("Start New Game" …) — not committed yet
-- [ ] No CD prompt ("Bitte legen Sie eine 'Alarmstufe Rot'-CD …"): the port passes `-CD.` — not committed yet
-- [ ] `RA_INPUT="8000 key 40; 9000 move 420 330" RA_SHOTS=11000`: the highlight moves to the second entry ("Einsatz laden" / "Load Mission"), the cursor is at the bottom right — not committed yet
-- [ ] Dialog text is drawn (fonts: `Buffer_Print`, `Set_Font_Palette_Range`) and the menu buttons have their shading — not committed yet
-- [ ] `RA_LOG_FRAMES=1` prints one hash per changed frame; two runs of the menu without input give the same hashes — not committed yet
-- [ ] Drawing routines (src/asm, from M3 on): unit and building shapes, shadows, cloaked units (predator effect), fading, text, mouse cursor, radar icons, sidebar icons — not committed yet
+- [ ] `make host RA_LANG=de` and `make host RA_LANG=en` build `build/host-<lang>/ra` without errors or warnings — a9fcf15
+- [ ] `make run-host RA_LANG=de RA_SHOTS=15000 RA_QUIT_MS=16000`: log shows "display mode 640x400", "movie ENGLISH.VQA skipped", a screenshot in `build/shots-de/` shows the German main menu ("Neues Spiel starten" …, V3.03) — a9fcf15
+- [ ] Same with `RA_LANG=en`: "display mode 640x480", English main menu ("Start New Game" …) — a9fcf15
+- [ ] No CD prompt ("Bitte legen Sie eine 'Alarmstufe Rot'-CD …"): the port passes `-CD.` — a9fcf15
+- [ ] `RA_INPUT="8000 key 40; 9000 move 420 330" RA_SHOTS=11000`: the highlight moves to the second entry ("Einsatz laden" / "Load Mission"), the cursor is at the bottom right — a9fcf15
+- [ ] Dialog text is drawn (fonts: `Buffer_Print`, `Set_Font_Palette_Range`) and the menu buttons have their shading — a9fcf15
+- [ ] `RA_LOG_FRAMES=1` prints one hash per changed frame; two runs of the menu without input give the same hashes — a9fcf15
+- [ ] Drawing routines (src/asm, from M3 on): unit and building shapes, shadows, cloaked units (predator effect), fading, text, mouse cursor, radar icons, sidebar icons — a9fcf15
 
 ## VP build
