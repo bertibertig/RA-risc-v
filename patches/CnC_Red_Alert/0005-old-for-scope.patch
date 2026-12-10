@@ -1,0 +1,595 @@
+# Watcom 10.6 kept a variable declared in a for statement alive after the loop (pre-1998 C++); GCC does not. The declaration is moved in front of the loop: same scope as in Watcom. Generated with tools/fix-for-scope.py.
+--- a/CODE/AIRCRAFT.CPP
++++ b/CODE/AIRCRAFT.CPP
+@@ -1397,7 +1397,7 @@
+ 	/*
+ 	**	Find a free cell to drop the unit off at.
+ 	*/
+-	for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
++	FacingType face; for (face = FACING_N; face < FACING_COUNT; face++) {
+ 		cell = Adjacent_Cell(Coord_Cell(Coord), _toface[face]);
+ 		if (unit->Can_Enter_Cell(cell) == MOVE_OK) break;
+ 	}
+--- a/CODE/ANIM.CPP
++++ b/CODE/ANIM.CPP
+@@ -590,7 +590,7 @@
+ 			**	this animation is attached to. If there are no others, then inform the
+ 			**	attached object of this fact.
+ 			*/
+-			for (int index = 0; index < Anims.Count(); index++) {
++			int index; for (index = 0; index < Anims.Count(); index++) {
+ 				if (Anims.Ptr(index) != this && Anims.Ptr(index)->xObject == xObject) break;
+ 			}
+ 
+--- a/CODE/CELL.CPP
++++ b/CODE/CELL.CPP
+@@ -741,7 +741,7 @@
+ 
+ 	if (!object) return;
+ 
+-	for (int index = 0; index < ARRAY_SIZE(Overlapper); index++) {
++	int index; for (index = 0; index < ARRAY_SIZE(Overlapper); index++) {
+ 		if (Overlapper[index] == object) return;
+ 		if (!Overlapper[index]) ptr = &Overlapper[index];
+ 	}
+@@ -2114,7 +2114,7 @@
+ 		**	the base pool to determine the odds from.
+ 		*/
+ 		int total_shares = 0;
+-		for (int index = CRATE_FIRST; index < CRATE_COUNT; index++) {
++		int index; for (index = CRATE_FIRST; index < CRATE_COUNT; index++) {
+ 			total_shares += CrateShares[index];
+ 		}
+ 
+--- a/CODE/CONQUER.CPP
++++ b/CODE/CONQUER.CPP
+@@ -3600,7 +3600,7 @@
+ 	/*
+ 	**	Find top edge of the shape.
+ 	*/
+-	for (int y = 0; y <= ylimit; y++) {
++	int y; for (y = 0; y <= ylimit; y++) {
+ 		for (int x = 0; x <= xlimit; x++) {
+ 			if (shape[y*width + x] != 0) {
+ 				rect.Y = y;
+@@ -3628,7 +3628,7 @@
+ 	/*
+ 	**	Find left edge of the shape.
+ 	*/
+-	for (int x = 0; x < rect.X; x++) {
++	int x; for (x = 0; x < rect.X; x++) {
+ 		for (y = rect.Y; y < rect.Y+rect.Height; y++) {
+ 			if (shape[y*width + x] != 0) {
+ 				rect.X = x;
+--- a/CODE/DISPLAY.CPP
++++ b/CODE/DISPLAY.CPP
+@@ -1242,7 +1242,7 @@
+ 		/*
+ 		**	Scrolled map REQUIRES all top layer units to be redrawn.
+ 		*/
+-		for (int index = 0; index < Layer[LAYER_TOP].Count(); index++) {
++		int index; for (index = 0; index < Layer[LAYER_TOP].Count(); index++) {
+ 			Layer[LAYER_TOP][index]->Mark(MARK_CHANGE);
+ 		}
+ 		for (index = 0; index < Layer[LAYER_AIR].Count(); index++) {
+@@ -1685,7 +1685,7 @@
+ 		*/
+ 		int num = Session.Messages.Num_Messages();
+ 		if (num > 0) {
+-			for (CELL cell = Coord_Cell(TacticalCoord); cell < Coord_Cell(TacticalCoord) + Lepton_To_Cell(TacLeptonWidth)+1; cell++) {
++			CELL cell; for (cell = Coord_Cell(TacticalCoord); cell < Coord_Cell(TacticalCoord) + Lepton_To_Cell(TacLeptonWidth)+1; cell++) {
+ 				(*this)[cell].Redraw_Objects();
+ 			}
+ 			for (cell = Coord_Cell(TacticalCoord) + MAP_CELL_W;
+@@ -2751,7 +2751,7 @@
+ 		/*
+ 		**	Stretching the rubber band requires all objects to be redrawn.
+ 		*/
+-		for (int index = 0; index < Layer[LAYER_TOP].Count(); index++) {
++		int index; for (index = 0; index < Layer[LAYER_TOP].Count(); index++) {
+ 			Layer[LAYER_TOP][index]->Mark(MARK_CHANGE);
+ 		}
+ 		for (index = 0; index < Layer[LAYER_AIR].Count(); index++) {
+@@ -3470,7 +3470,7 @@
+ 					**	First scan through all the selected units to make sure that they
+ 					**	are all of the same team and have been assigned a particular formation
+ 					*/
+-					for (int index = 0; index < CurrentObject.Count(); index++) {
++					int index; for (index = 0; index < CurrentObject.Count(); index++) {
+ 						ObjectClass const * tobject = CurrentObject[index];
+ 
+ 						/*
+@@ -3710,7 +3710,7 @@
+ 				/*
+ 				**	Stretching the rubber band requires all objects to be redrawn.
+ 				*/
+-				for (int index = 0; index < Layer[LAYER_TOP].Count(); index++) {
++				int index; for (index = 0; index < Layer[LAYER_TOP].Count(); index++) {
+ 					Layer[LAYER_TOP][index]->Mark(MARK_CHANGE);
+ 				}
+ 				for (index = 0; index < Layer[LAYER_AIR].Count(); index++) {
+@@ -3785,7 +3785,7 @@
+ 	long x = 0;
+ 	long y = 0;
+ 	long num = 0;
+-	for (int i = 0; i < Infantry.Count(); i++) {
++	int i; for (i = 0; i < Infantry.Count(); i++) {
+ 		InfantryClass * infp = Infantry.Ptr(i);
+ 		if (!infp->IsInLimbo && infp->IsOwnedByPlayer) {
+ 			x += (long)Coord_XCell(infp->Coord);
+@@ -4106,7 +4106,7 @@
+  *=============================================================================================*/
+ void DisplayClass::Encroach_Shadow(void)
+ {
+-	for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
++	CELL cell; for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+ 		if (!In_Radar(cell)) continue;
+ 
+ 		CellClass * cellptr = &(*this)[cell];
+--- a/CODE/EGOS.CPP
++++ b/CODE/EGOS.CPP
+@@ -665,7 +665,7 @@
+ 	memset (PaletteLUT, 1, sizeof (PaletteLUT));
+ 	int pcolor = PCOLOR_GREEN;
+ 
+-	for (int index = 0; index < 6; index++) {
++	int index; for (index = 0; index < 6; index++) {
+ 		PaletteLUT[ColorRemaps[pcolor].FontRemap[10+index]] =0;
+ 	}
+ 	//PaletteLUT[ColorRemaps[pcolor].BrightColor] = 0;
+--- a/CODE/EXPAND.CPP
++++ b/CODE/EXPAND.CPP
+@@ -398,9 +398,9 @@
+ 	char buffer[128], buffer2[128];
+ 	char * sbuffer = (char*)_ShapeBuffer;
+ #ifdef FIXIT_CSII	//	checked - ajw 9/28/98 - Though disgusted.
+-	for (int index = 20; index < (36+18); index++) {
++	int index; for (index = 20; index < (36+18); index++) {
+ #else
+-	for (int index = 20; index < 36; index++) {
++	int index; for (index = 20; index < 36; index++) {
+ #endif
+ 
+ #ifndef CS_DEBUG
+--- a/CODE/FOOT.CPP
++++ b/CODE/FOOT.CPP
+@@ -1418,7 +1418,7 @@
+ 			*/
+ 			int x = Cell_X(Coord_Cell(Coord));
+ 			int y = Cell_Y(Coord_Cell(Coord));
+-			for (int index = 0; index < Map.MapCellWidth; index++) {
++			int index; for (index = 0; index < Map.MapCellWidth; index++) {
+ 				trigger = Map[XY_Cell(index+Map.MapCellX, y)].Trigger;
+ 				if (trigger != NULL) {
+ 					if (trigger->Class->Event1.Event == TEVENT_CROSS_HORIZONTAL || (trigger->Class->EventControl != MULTI_ONLY && trigger->Class->Event2.Event == TEVENT_CROSS_HORIZONTAL)) {
+--- a/CODE/HOUSE.CPP
++++ b/CODE/HOUSE.CPP
+@@ -1174,7 +1174,7 @@
+ 		if( VQuantity[ VESSEL_SS ] > 0 )		//	Includes count of VESSEL_MISSILESUBs. ajw
+ 		{
+ 			int iCount = 0;
+-			for( int i = 0; i != STRUCT_COUNT-3; ++i )
++			int i; for (i = 0; i != STRUCT_COUNT-3; ++i )
+ 			{
+ 				iCount += BQuantity[ i ];
+ 			}
+@@ -4361,7 +4361,7 @@
+ 	**	Determine the average zone strengths for the base. This value is
+ 	**	used to determine what zones are considered under or over strength.
+ 	*/
+-	for (ZoneType z = ZONE_NORTH; z < ZONE_COUNT; z++) {
++	ZoneType z; for (z = ZONE_NORTH; z < ZONE_COUNT; z++) {
+ 		zoneinfo.AntiAir += ZoneInfo[z].AirDefense;
+ 		zoneinfo.AntiArmor += ZoneInfo[z].ArmorDefense;
+ 		zoneinfo.AntiInfantry += ZoneInfo[z].InfantryDefense;
+@@ -4475,7 +4475,7 @@
+ 		int y = 0;
+ 		int count = 0;
+ 
+-		for (int index = 0; index < Buildings.Count(); index++) {
++		int index; for (index = 0; index < Buildings.Count(); index++) {
+ 			BuildingClass const * b = Buildings.Ptr(index);
+ 
+ 			if (b != NULL && !b->IsInLimbo && (HouseClass *)b->House == this && b->Strength > 0) {
+@@ -4761,7 +4761,7 @@
+ 	*/
+ 	UrgencyType urgency[STRATEGY_COUNT];
+ 
+-	for (StrategyType strat = STRATEGY_FIRST; strat < STRATEGY_COUNT; strat++) {
++	StrategyType strat; for (strat = STRATEGY_FIRST; strat < STRATEGY_COUNT; strat++) {
+ 		urgency[strat] = URGENCY_NONE;
+ 
+ 		switch (strat) {
+@@ -5802,7 +5802,7 @@
+ 		**	Build a list of the maximum of each type we wish to produce. This will be
+ 		**	twice the number required to fill all teams.
+ 		*/
+-		for (int index = 0; index < Teams.Count(); index++) {
++		int index; for (index = 0; index < Teams.Count(); index++) {
+ 			TeamClass * tptr = Teams.Ptr(index);
+ 			if (tptr != NULL) {
+ 				TeamTypeClass const * team = tptr->Class;
+@@ -5876,7 +5876,7 @@
+ 
+ 		int counter[UNIT_COUNT];
+ 		int total = 0;
+-		for (UnitType index = UNIT_FIRST; index < UNIT_COUNT; index++) {
++		UnitType index; for (index = UNIT_FIRST; index < UNIT_COUNT; index++) {
+ 			UnitTypeClass const * utype = &UnitTypeClass::As_Reference(index);
+ 			if (Can_Build(utype, ActLike) && utype->Type != UNIT_HARVESTER) {
+ 				if (utype->PrimaryWeapon != NULL) {
+@@ -5921,7 +5921,7 @@
+ 		if (Session.Type == GAME_NORMAL) {
+ 			memset(counter, 0x00, sizeof(counter));
+ 		} else {
+-			for (VesselType index = VESSEL_FIRST; index < VESSEL_COUNT; index++) {
++			VesselType index; for (index = VESSEL_FIRST; index < VESSEL_COUNT; index++) {
+ 				if (Can_Build(&VesselTypeClass::As_Reference(index), Class->House) && VesselTypeClass::As_Reference(index).Level <= Control.TechLevel) {
+ 					counter[index] = 16;
+ 				} else {
+@@ -5934,7 +5934,7 @@
+ 		**	Build a list of the maximum of each type we wish to produce. This will be
+ 		**	twice the number required to fill all teams.
+ 		*/
+-		for (int index = 0; index < Teams.Count(); index++) {
++		int index; for (index = 0; index < Teams.Count(); index++) {
+ 			TeamClass * tptr = Teams.Ptr(index);
+ 			if (tptr) {
+ 				TeamTypeClass const * team = tptr->Class;
+@@ -6044,7 +6044,7 @@
+ 		**	Build a list of the maximum of each type we wish to produce. This will be
+ 		**	twice the number required to fill all teams.
+ 		*/
+-		for (int index = 0; index < Teams.Count(); index++) {
++		int index; for (index = 0; index < Teams.Count(); index++) {
+ 			TeamClass * tptr = Teams.Ptr(index);
+ 			if (tptr != NULL) {
+ 				TeamTypeClass const * team = tptr->Class;
+@@ -6703,7 +6703,7 @@
+ 	**	routine. This allows the filling in process to not worry about
+ 	**	old existing values.
+ 	*/
+-	for (int index = 0; index < Houses.Count(); index++) {
++	int index; for (index = 0; index < Houses.Count(); index++) {
+ 		HouseClass * house = Houses.Ptr(index);
+ 
+ 		if (house != NULL) {
+--- a/CODE/INFANTRY.CPP
++++ b/CODE/INFANTRY.CPP
+@@ -1901,7 +1901,7 @@
+ 
+ 		CELL newcell = 0;
+ 		CELL altcell = 0;
+-		for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
++		FacingType face; for (face = FACING_N; face < FACING_COUNT; face++) {
+ 			FacingType newface = toface + face;
+ 			newcell = Adjacent_Cell(Coord_Cell(Coord), newface);
+ 
+--- a/CODE/INIT.CPP
++++ b/CODE/INIT.CPP
+@@ -2219,7 +2219,7 @@
+ 	**	Ensure that only visible ASCII characters compose the key phrase. This
+ 	**	discourages the direct forced illegal character input method of attack.
+ 	*/
+-	for (int index = 0; index < length; index++) {
++	int index; for (index = 0; index < length; index++) {
+ 		if (!isgraph(buffer[index])) {
+ 			buffer[index] = 'A' + (index%26);
+ 		}
+@@ -2557,7 +2557,7 @@
+ #else
+ 	Load_Picture("PALETTE.CPS", HidPage, HidPage, NULL, BM_DEFAULT);
+ #endif
+-	for (PlayerColorType pcolor = PCOLOR_FIRST; pcolor < PCOLOR_COUNT; pcolor++) {
++	PlayerColorType pcolor; for (pcolor = PCOLOR_FIRST; pcolor < PCOLOR_COUNT; pcolor++) {
+ 
+ 		unsigned char * ptr = ColorRemaps[pcolor].RemapTable;
+ 
+@@ -2565,7 +2565,7 @@
+ 			ptr[color] = color;
+ 		}
+ 
+-		for (int index = 0; index < 16; index++) {
++		int index; for (index = 0; index < 16; index++) {
+ 			ptr[HidPage.Get_Pixel(index, 0)] = HidPage.Get_Pixel(index, pcolor);
+ 		}
+ 		for (index = 0; index < 6; index++) {
+--- a/CODE/IOMAP.CPP
++++ b/CODE/IOMAP.CPP
+@@ -334,7 +334,7 @@
+ 	*/
+ 	int count = 0;
+ 	CellClass const * cellptr = &(*this)[(CELL)0];
+-	for (CELL cell = 0; cell < MAP_CELL_TOTAL; cell++) {
++	CELL cell; for (cell = 0; cell < MAP_CELL_TOTAL; cell++) {
+ 		if (cellptr->Should_Save()) {
+ 			count++;
+ 		}
+--- a/CODE/LAYER.CPP
++++ b/CODE/LAYER.CPP
+@@ -143,7 +143,7 @@
+ 	/*
+ 	**	There is room for the new object now. Add it to the right sorted position.
+ 	*/
+-	for (int index = 0; index < ActiveCount; index++) {
++	int index; for (index = 0; index < ActiveCount; index++) {
+ 		if ((*(*this)[index]) > (*object)) {
+ 			break;
+ 		}
+@@ -152,7 +152,7 @@
+ 	/*
+ 	**	Make room if the insertion spot is not at the end of the vector.
+ 	*/
+-	for (int i = ActiveCount-1; i >= index; i--) {
++	int i; for (i = ActiveCount-1; i >= index; i--) {
+ 		(*this)[i+1] = (*this)[i];
+ 	}
+ 	(*this)[index] = (ObjectClass *)object;
+--- a/CODE/LOADDLG.CPP
++++ b/CODE/LOADDLG.CPP
+@@ -584,7 +584,7 @@
+ 	** For every item in the list, free its buffer & remove it from the list.
+ 	*/
+ 	int j = list->Count();
+-	for (int i = 0; i < j; i++) {
++	int i; for (i = 0; i < j; i++) {
+ 		list->Remove_Item(list->Get_Item(0));
+ 	}
+ 
+@@ -702,7 +702,7 @@
+ 		** in the list; if any number isn't found, use that number; otherwise,
+ 		** use 'N + 1'.
+ 		*/
+-		for (int i = 0; i < Files.Count(); i++) {		// i = the # we're searching for
++		int i; for (i = 0; i < Files.Count(); i++) {		// i = the # we're searching for
+ 			id = -1;											// mark as 'not found'
+ 			for (int j = 0; j < Files.Count(); j++) {	// loop through all game ID's
+ 				if (Files[j]->Num==i) {					// if found, mark as found
+--- a/CODE/MAP.CPP
++++ b/CODE/MAP.CPP
+@@ -903,7 +903,7 @@
+ 	comp.Put_To(&pipe);
+ 
+ 	CellClass * cellptr = &Array[0];
+-	for (int i = 0; i < MAP_CELL_TOTAL; i++) {
++	int i; for (i = 0; i < MAP_CELL_TOTAL; i++) {
+ 		total += comp.Put(&cellptr->TType, sizeof(cellptr->TType));
+ 		cellptr++;
+ 	}
+@@ -1016,7 +1016,7 @@
+ 	*/
+ 	int subcount = MAP_CELL_TOTAL / (Rule.GrowthRate * TICKS_PER_MINUTE);
+ 	subcount = max(subcount, 1);
+-	for (int index = TiberiumScan; index < MAP_CELL_TOTAL; index++) {
++	int index; for (index = TiberiumScan; index < MAP_CELL_TOTAL; index++) {
+ 		CELL cell = index;
+ 		if (In_Radar(cell)) {
+ 			CellClass * ptr = &(*this)[cell];
+@@ -1605,7 +1605,7 @@
+ 	**	At this point we know the bounds of the current span. Fill in the zone values
+ 	**	for the entire span.
+ 	*/
+-	for (int x = xbegin; x <= xend; x++) {
++	int x; for (x = xbegin; x <= xend; x++) {
+ 		(*this)[XY_Cell(x, y)].Zones[check] = zone;
+ 		filled++;
+ 	}
+--- a/CODE/NETDLG.CPP
++++ b/CODE/NETDLG.CPP
+@@ -1962,7 +1962,7 @@
+ 				if (Session.Options.ScenarioDescription[0]) {
+ 
+ 					// EW - Scenario language translation goes here!!!!!!!! VG
+-					for (int ii = 0; EngMisStr[ii] != NULL;  ii++) {
++					int ii; for (ii = 0; EngMisStr[ii] != NULL;  ii++) {
+ 						if (!strcmp(Session.Options.ScenarioDescription, EngMisStr[ii])) {
+ 							#if defined(GERMAN) || defined(FRENCH)
+ 								sprintf(txt, "%s %s", p, EngMisStr[ii+1]);
+--- a/CODE/NULLDLG.CPP
++++ b/CODE/NULLDLG.CPP
+@@ -3312,7 +3312,7 @@
+ 	Init scenario description list box
+ 	........................................................................*/
+ 	for (i = 0; i < Session.Scenarios.Count(); i++) {
+-		for (int j = 0; EngMisStr[j] != NULL;  j++) {
++		int j; for (j = 0; EngMisStr[j] != NULL;  j++) {
+ 			if (!strcmp(Session.Scenarios[i]->Description(), EngMisStr[j])) {
+ #ifdef FIXIT_CSII	//	ajw Added Aftermath installed checks (before, it was assumed).
+ 			//	Add mission if it's available to us.
+--- a/CODE/REINF.CPP
++++ b/CODE/REINF.CPP
+@@ -487,7 +487,7 @@
+ 			**	Could not unlimbo at location specified so find an adjacent location that it can
+ 			**	be unlimboed at. If this fails, then abort the whole placement process.
+ 			*/
+-			for (FacingType adj = FACING_N; adj < FACING_COUNT; adj++) {
++			FacingType adj; for (adj = FACING_N; adj < FACING_COUNT; adj++) {
+ 				CELL trycell = Adjacent_Cell(newcell, adj);
+ 				if (!Map.In_Radar(trycell) && object->Can_Enter_Cell(trycell, adj) == MOVE_OK) {
+ 					newcell = trycell;
+@@ -658,7 +658,7 @@
+ 	** Loop through the number of objects we are supposed to create and
+ 	** 	create and place them on the map.
+ 	*/
+-	for (int sub = 0; sub < number; sub++) {
++	int sub; for (sub = 0; sub < number; sub++) {
+ 
+ 		/*
+ 		** Create one of the required objects.  If this fails we could have
+--- a/CODE/SAVELOAD.CPP
++++ b/CODE/SAVELOAD.CPP
+@@ -189,7 +189,7 @@
+ 
+ 	int count = MapTriggers.Count();
+ 	pipe.Put(&count, sizeof(count));
+-	for (int index = 0; index < MapTriggers.Count(); index++) {
++	int index; for (index = 0; index < MapTriggers.Count(); index++) {
+ 		TARGET target = MapTriggers[index]->As_Target();
+ 		pipe.Put(&target, sizeof(target));
+ 	}
+@@ -201,7 +201,7 @@
+ 		pipe.Put(&target, sizeof(target));
+ 	}
+ 	if (!save_net) Call_Back();
+-	for (HousesType h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
++	HousesType h; for (h = HOUSE_FIRST; h < HOUSE_COUNT; h++) {
+ 		count = HouseTriggers[h].Count();
+ 		pipe.Put(&count, sizeof(count));
+ 		for (index = 0; index < HouseTriggers[h].Count(); index++) {
+@@ -680,7 +680,7 @@
+ 	int count;
+ 	straw.Get(&count, sizeof(count));
+ 	MapTriggers.Clear();
+-	for (int index = 0; index < count; index++) {
++	int index; for (index = 0; index < count; index++) {
+ 		TARGET target;
+ 		straw.Get(&target, sizeof(target));
+ 		MapTriggers.Add(As_Trigger(target));
+--- a/CODE/SCENARIO.CPP
++++ b/CODE/SCENARIO.CPP
+@@ -524,7 +524,7 @@
+ 	*/
+ 	ScenarioInit++;
+ 
+-	for (int index = 0; index < Buildings.Count(); index++) {
++	int index; for (index = 0; index < Buildings.Count(); index++) {
+ 		Buildings.Ptr(index)->Update_Buildables();
+ 	}
+ 
+--- a/CODE/SCORE.CPP
++++ b/CODE/SCORE.CPP
+@@ -521,7 +521,7 @@
+ 	**	Determine leadership rating.
+ 	*/
+ 	int leadership = 0;
+-	for (int index = 0; index < Logic.Count(); index++) {
++	int index; for (index = 0; index < Logic.Count(); index++) {
+ 		ObjectClass * object = Logic[index];
+ 		HousesType owner = object->Owner();
+ 		if ( (house) && (owner == HOUSE_USSR || owner == HOUSE_BAD || owner == HOUSE_UKRAINE) ) {
+@@ -952,7 +952,7 @@
+ 	/*
+ 	** Here's the animation/draw loop for blowing up the factory
+ 	*/
+-	for (int i=0; i<98; i++) {
++	int i; for (i =0; i<98; i++) {
+ 		HidPage.Blit(HidPage, BUILDING_X, BUILDING_Y, 0, 0, 320-BUILDING_X, 48);
+ 		shapenum = 0;	// no damage
+ 		if (i >= 60) {
+--- a/CODE/SESSION.CPP
++++ b/CODE/SESSION.CPP
+@@ -811,7 +811,7 @@
+ 		}
+ 
+ 		int initcount = ini.Entry_Count("InitStrings");
+-		for (int index = 0; index < initcount; index++) {
++		int index; for (index = 0; index < initcount; index++) {
+ 			entry = new char[ INITSTRBUF_MAX ];
+ 			entry[0] = 0;
+ 			ini.Get_String("InitStrings", ini.Get_Entry("InitStrings", index), NULL, entry, INITSTRBUF_MAX);
+--- a/CODE/SPECIAL.CPP
++++ b/CODE/SPECIAL.CPP
+@@ -118,7 +118,7 @@
+ 	buttons = &ok;
+ 	cancel.Add(*buttons);
+ 
+-	for (int index = 0; index < sizeof(_options)/sizeof(_options[0]); index++) {
++	int index; for (index = 0; index < sizeof(_options)/sizeof(_options[0]); index++) {
+ 		_options[index].Button = new CheckBoxClass(100+index, OPTION_X+17*RESFACTOR, OPTION_Y+20*RESFACTOR+(index*10*RESFACTOR));
+ 		if (_options[index].Button) {
+ 			_options[index].Button->Add(*buttons);
+--- a/CODE/TEAMTYPE.CPP
++++ b/CODE/TEAMTYPE.CPP
+@@ -1710,7 +1710,7 @@
+ 	**	Fetch the team member types and quantity values.
+ 	*/
+ 	ClassCount = atoi(strtok(NULL, ","));
+-	for (int index = 0; index < ClassCount; index++) {
++	int index; for (index = 0; index < ClassCount; index++) {
+ 		char * p1 = strtok(NULL, ",:");
+ 		char * p2 = strtok(NULL, ",:");
+ 		TechnoTypeClass const * otype = NULL;
+@@ -1860,7 +1860,7 @@
+ 	*/
+ 	sprintf (buf, ",%d", ClassCount);
+ 	buf += strlen(buf);
+-	for (int i = 0; i < ClassCount; i++) {
++	int i; for (i = 0; i < ClassCount; i++) {
+ 		sprintf (buf, ",%s:%d", Members[i].Class->IniName, Members[i].Quantity);
+ 		buf += strlen(buf);
+ 	}
+--- a/CODE/TECHNO.CPP
++++ b/CODE/TECHNO.CPP
+@@ -4685,7 +4685,7 @@
+ 	** Loop through the infantry looking for those who are capable of going
+ 	** on a rescue mission.
+ 	*/
+-	for (int index = 0; index < Infantry.Count() && desired > 0; index++) {
++	int index; for (index = 0; index < Infantry.Count() && desired > 0; index++) {
+ 	 	InfantryClass * infantry = Infantry.Ptr(index);
+ 		if (infantry != NULL && infantry->Owner() == Owner()) {
+ 
+@@ -4856,7 +4856,7 @@
+ 		** Sort the defenders by value, this doesn't take very long and will
+ 		** help the closest defenders to respond.
+ 		*/
+-		for (int lp = 0; lp < count - 1; lp ++) {
++		int lp; for (lp = 0; lp < count - 1; lp ++) {
+ 			for (int lp2 = lp + 1; lp2 < count; lp2++) {
+ 				if (value[lp] < value[lp2]) {
+ 
+--- a/CODE/THEME.CPP
++++ b/CODE/THEME.CPP
+@@ -538,7 +538,7 @@
+ 		**	First search for an exact name match with the filename
+ 		**	of the theme. This is guaranteed to be unique.
+ 		*/
+-		for (ThemeType theme = THEME_FIRST; theme < THEME_COUNT; theme++) {
++		ThemeType theme; for (theme = THEME_FIRST; theme < THEME_COUNT; theme++) {
+ 			if (stricmp(_themes[theme].Name, name) == 0) {
+ 				return(theme);
+ 			}
+--- a/CODE/VORTEX.CPP
++++ b/CODE/VORTEX.CPP
+@@ -621,7 +621,7 @@
+ 	/*
+ 	** First scan - find any object directly above the vortex.
+ 	*/
+-	for (unsigned i= 0; i < Map.Layer[LAYER_GROUND].Count(); i++) {
++	unsigned i; for (i = 0; i < Map.Layer[LAYER_GROUND].Count(); i++) {
+ 		ObjectClass * obj = Map.Layer[LAYER_GROUND][i];
+ 
+ 		if ( obj->Is_Techno() && obj->Strength > 0 ) {
+--- a/WIN32LIB/AUDIO/SOUNDIO.CPP
++++ b/WIN32LIB/AUDIO/SOUNDIO.CPP
+@@ -435,7 +435,7 @@
+     /*
+     ** Loop through the blocks and load up the number we need.
+     */
+-    for (int index = st->FilePending; index < num; index++) {
++    int index; for (index = st->FilePending; index < num; index++) {
+ 		long s = Read_File(fh, Add_Long_To_Pointer(buffer, (long)index * (long)LockedData.StreamBufferSize), LockedData.StreamBufferSize);
+        if (s) {
+          	st->FilePendingSize = s;
+--- a/WIN32LIB/DRAWBUFF/ICONCACH.CPP
++++ b/WIN32LIB/DRAWBUFF/ICONCACH.CPP
+@@ -217,7 +217,7 @@
+  *=============================================================================================*/
+ void Invalidate_Cached_Icons (void)
+ {
+-	for (int i=0 ; i<MAX_CACHED_ICONS ; i++){
++	int i; for (i =0 ; i<MAX_CACHED_ICONS ; i++){
+ 		CachedIcons[i].Uncache_It();
+ 	}
+ 
+--- a/WIN32LIB/KEYBOARD/KEYBOARD.CPP
++++ b/WIN32LIB/KEYBOARD/KEYBOARD.CPP
+@@ -68,7 +68,7 @@
+ 	//
+ 	memset(VKRemap, 0, 256);
+ 	memset(AsciiRemap, 0, 2048);
+-	for (short lp = 31; lp < 255; lp ++) {
++	short lp; for (lp = 31; lp < 255; lp ++) {
+ 		if (isprint(lp)) {
+ 			int vk_key = VkKeyScan((unsigned char)lp);
+ 			if (vk_key > 0 && vk_key < 2048) {

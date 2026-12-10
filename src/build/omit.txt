@@ -1,0 +1,45 @@
+# Objects of the original Win95 build that the port leaves out (tools/ra-build.py).
+# One pattern per line (shell-style, matched against "COMPONENT/OBJECT"), then "#" and the reason.
+# Everything else from the original makefiles is built; assembly objects are replaced by src/asm.
+# Functions of left-out files that the kept code still calls get stubs in src/plat/stubs.cpp.
+
+# Westwood Online (internet lobby, 1998): needs the WOLAPI COM component and Winsock
+CODE/WOL_*.OBJ            # Westwood Online dialogs
+CODE/RAWOLAPI.OBJ         # Westwood Online COM interface
+CODE/WOLAPIOB.OBJ         # Westwood Online object
+CODE/WOLEDIT.OBJ          # Westwood Online edit control
+# CODE/WOLSTRNG.OBJ is built: only the Westwood Online strings, some are shared with other dialogs
+CODE/SEDITDLG.OBJ         # Westwood Online dialog
+CODE/ICONLIST.OBJ         # Westwood Online list control
+CODE/TOOLTIP.OBJ          # Westwood Online tool tips
+CODE/DIBFILE.OBJ          # Windows DIB bitmaps for Westwood Online
+CODE/DIBUTIL.OBJ          # Windows DIB bitmaps for Westwood Online
+CODE/BIGCHECK.OBJ         # Westwood Online check box
+# Internet and LAN over Winsock: no network on the board
+CODE/TCPIP.OBJ            # Winsock TCP/IP
+CODE/INTERNET.OBJ         # internet game setup
+CODE/WSPROTO.OBJ          # Winsock protocol base
+CODE/WSPUDP.OBJ           # Winsock UDP
+CODE/WSPIPX.OBJ           # Winsock IPX
+CODE/UDPADDR.OBJ          # UDP addresses
+# CODE/UTRACKER.OBJ is built: unit statistics that HouseClass keeps (counting only; htonl from src/plat)
+CODE/STATS.OBJ            # internet game statistics upload
+CODE/PACKET.OBJ           # statistics packets
+CODE/FIELD.OBJ            # statistics packet fields
+CODE/IPX95.OBJ            # IPX through THIPX32.DLL
+# Windows-only glue
+CODE/DDE.OBJ              # DDE (talk to Westwood Chat)
+CODE/CCDDE.OBJ            # DDE server
+CODE/W95TRACE.OBJ         # debug trace to the Windows debugger
+# CODE/WINSTUB.OBJ is built: title screen, PCX loading, palette, window procedure (input) - the platform layer supplies the Windows calls
+CODE/MCIMOVIE.OBJ         # MPEG movies through Windows MCI (the game's own VQA player is used)
+CODE/MCI.OBJ              # Windows MCI
+CODE/MPGSET.OBJ           # MPEG movie settings dialog
+# Modem play: Greenleaf CommLib is not in the release, no serial port on the board
+CODE/COMINIT.OBJ          # Greenleaf serial port setup
+CODE/NULLMGR.OBJ          # modem connection manager (Greenleaf)
+# Windows-only library parts
+WIN32LIB/WINCOMM/*        # Windows serial port library
+WIN32LIB/PROFILE/*        # Westwood profiler (x86 code patching)
+# Movies (VQA player): later, milestone L6
+WINVQ/*                   # VQA movie player and its DOS video code

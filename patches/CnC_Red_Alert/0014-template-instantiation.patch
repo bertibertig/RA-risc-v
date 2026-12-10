@@ -1,0 +1,134 @@
+# Explicit template instantiations (as in the Remastered source): Watcom instantiated templates from hints in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
+--- a/CODE/CCPTR.CPP
++++ b/CODE/CCPTR.CPP
+@@ -74,3 +74,26 @@
+ {
+ 	return (stricmp((*this)->Name(), rvalue->Name()) > 0);
+ }
++
++/*
++** GCC port: explicit instantiations. Watcom instantiated these from the "class X<T>;" hints and extern
++** declarations in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
++*/
++template class CCPtr<AircraftTypeClass>;
++template class CCPtr<AnimTypeClass>;
++template class CCPtr<BuildingTypeClass>;
++template class CCPtr<BulletTypeClass>;
++template class CCPtr<FactoryClass>;
++template class CCPtr<HouseClass>;
++template class CCPtr<HouseTypeClass>;
++template class CCPtr<InfantryTypeClass>;
++template class CCPtr<OverlayTypeClass>;
++template class CCPtr<SmudgeTypeClass>;
++template class CCPtr<TeamClass>;
++template class CCPtr<TeamTypeClass>;
++template class CCPtr<TemplateTypeClass>;
++template class CCPtr<TerrainTypeClass>;
++template class CCPtr<TriggerClass>;
++template class CCPtr<TriggerTypeClass>;
++template class CCPtr<UnitTypeClass>;
++template class CCPtr<VesselTypeClass>;
+--- a/CODE/DYNAVEC.CPP
++++ b/CODE/DYNAVEC.CPP
+@@ -297,3 +297,22 @@
+ }
+ 
+ /************************** end of dynavec.cpp *****************************/
++
++/*
++** GCC port: explicit instantiations. Watcom instantiated these from the "class X<T>;" hints and extern
++** declarations in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
++*/
++#include	"loaddlg.h"
++#include	"phone.h"
++template class DynamicVectorClass<BaseNodeClass>;
++template class DynamicVectorClass<EgoClass*>;
++template class DynamicVectorClass<FileEntryClass*>;
++template class DynamicVectorClass<MultiMission*>;
++template class DynamicVectorClass<NodeNameTag*>;
++template class DynamicVectorClass<ObjectClass*>;
++template class DynamicVectorClass<PhoneEntryClass*>;
++template class DynamicVectorClass<RemapControlType*>;
++template class DynamicVectorClass<TriggerClass*>;
++template class DynamicVectorClass<char const*>;
++template class DynamicVectorClass<char*>;
++template class DynamicVectorClass<void*>;
+--- a/CODE/HEAP.CPP
++++ b/CODE/HEAP.CPP
+@@ -630,3 +630,39 @@
+ 		Ptr(i)->Decode_Pointers();
+ 	}
+ }
++
++/*
++** GCC port: explicit instantiations. Watcom instantiated these from the "class X<T>;" hints and extern
++** declarations in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
++*/
++template class TFixedIHeapClass<AircraftClass>;
++template class TFixedIHeapClass<AircraftTypeClass>;
++template class TFixedIHeapClass<AnimClass>;
++template class TFixedIHeapClass<AnimTypeClass>;
++template class TFixedIHeapClass<BuildingClass>;
++template class TFixedIHeapClass<BuildingTypeClass>;
++template class TFixedIHeapClass<BulletClass>;
++template class TFixedIHeapClass<BulletTypeClass>;
++template class TFixedIHeapClass<FactoryClass>;
++template class TFixedIHeapClass<HouseClass>;
++template class TFixedIHeapClass<HouseTypeClass>;
++template class TFixedIHeapClass<InfantryClass>;
++template class TFixedIHeapClass<InfantryTypeClass>;
++template class TFixedIHeapClass<OverlayClass>;
++template class TFixedIHeapClass<OverlayTypeClass>;
++template class TFixedIHeapClass<SmudgeClass>;
++template class TFixedIHeapClass<SmudgeTypeClass>;
++template class TFixedIHeapClass<TeamClass>;
++template class TFixedIHeapClass<TeamTypeClass>;
++template class TFixedIHeapClass<TemplateClass>;
++template class TFixedIHeapClass<TemplateTypeClass>;
++template class TFixedIHeapClass<TerrainClass>;
++template class TFixedIHeapClass<TerrainTypeClass>;
++template class TFixedIHeapClass<TriggerClass>;
++template class TFixedIHeapClass<TriggerTypeClass>;
++template class TFixedIHeapClass<UnitClass>;
++template class TFixedIHeapClass<UnitTypeClass>;
++template class TFixedIHeapClass<VesselClass>;
++template class TFixedIHeapClass<VesselTypeClass>;
++template class TFixedIHeapClass<WarheadTypeClass>;
++template class TFixedIHeapClass<WeaponTypeClass>;
+--- a/CODE/MIXFILE.CPP
++++ b/CODE/MIXFILE.CPP
+@@ -578,3 +578,8 @@
+ 	return(false);
+ }
+ 
++/*
++** GCC port: explicit instantiations. Watcom instantiated these from the "class X<T>;" hints and extern
++** declarations in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
++*/
++template class MixFileClass<CCFileClass>;
+--- a/CODE/VECTOR.CPP
++++ b/CODE/VECTOR.CPP
+@@ -672,4 +672,22 @@
+ 	}
+ }
+ 
+-
++/*
++** GCC port: explicit instantiations. Watcom instantiated these from the "class X<T>;" hints and extern
++** declarations in FUNCTION.H/GLOBALS.CPP; GCC needs them where the member functions are defined.
++*/
++#include	"loaddlg.h"
++#include	"phone.h"
++template class VectorClass<BaseNodeClass>;
++template class VectorClass<CellClass>;
++template class VectorClass<EgoClass*>;
++template class VectorClass<FileEntryClass*>;
++template class VectorClass<MultiMission*>;
++template class VectorClass<NodeNameTag*>;
++template class VectorClass<ObjectClass*>;
++template class VectorClass<PhoneEntryClass*>;
++template class VectorClass<RemapControlType*>;
++template class VectorClass<TriggerClass*>;
++template class VectorClass<char const*>;
++template class VectorClass<char*>;
++template class VectorClass<void*>;

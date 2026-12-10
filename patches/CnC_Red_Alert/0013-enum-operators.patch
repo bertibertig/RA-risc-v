@@ -1,0 +1,277 @@
+# The headers only declare operators for enums (inline HousesType operator++(HousesType &, int);); Watcom generated them. Defined here with the built-in meaning: postfix ++ steps to the next value and returns the old one, | & ~ work on the int value.
+--- a/CODE/DEFINES.H
++++ b/CODE/DEFINES.H
+@@ -889,7 +889,7 @@
+ 	THEME_FIRST=0
+ } ThemeType;
+ 
+-inline ThemeType operator++(ThemeType &, int);
++inline ThemeType operator++(ThemeType & a, int) {ThemeType old = a; a = (ThemeType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -913,9 +913,9 @@
+ 	THREAT_FACTORIES=0x1000,	// Consider factories a greater target?
+ 	THREAT_BASE_DEFENSE=0x2000	// Consider base defense buildings a greater target?
+ } ThreatType;
+-inline ThreatType operator |(ThreatType, ThreatType);
+-inline ThreatType operator &(ThreatType, ThreatType);
+-inline ThreatType operator ~(ThreatType);
++inline ThreatType operator |(ThreatType a, ThreatType b) {return (ThreatType)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline ThreatType operator &(ThreatType a, ThreatType b) {return (ThreatType)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline ThreatType operator ~(ThreatType a) {return (ThreatType)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ #define THREAT_GROUND	(THREAT_VEHICLES|THREAT_BUILDINGS|THREAT_INFANTRY)
+ 
+@@ -1159,7 +1159,7 @@
+ 	HOUSE_FIRST=0
+ } HousesType;
+ 
+-inline HousesType operator++(HousesType &, int);
++inline HousesType operator++(HousesType & a, int) {HousesType old = a; a = (HousesType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ #define	HOUSEF_ALLIES	(HOUSEF_ENGLAND|HOUSEF_SPAIN|HOUSEF_GREECE|HOUSEF_GERMANY|HOUSEF_FRANCE|HOUSEF_TURKEY|HOUSEF_GOOD)
+ #define	HOUSEF_SOVIET	(HOUSEF_USSR|HOUSEF_UKRAINE|HOUSEF_BAD)
+@@ -1236,7 +1236,7 @@
+ 	SCEN_PLAYER_FIRST = 0
+ } ScenarioPlayerType;
+ 
+-inline ScenarioPlayerType operator++(ScenarioPlayerType &, int);
++inline ScenarioPlayerType operator++(ScenarioPlayerType & a, int) {ScenarioPlayerType old = a; a = (ScenarioPlayerType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1251,7 +1251,7 @@
+ 	SCEN_DIR_FIRST = 0
+ } ScenarioDirType;
+ 
+-inline ScenarioDirType operator++(ScenarioDirType &, int);
++inline ScenarioDirType operator++(ScenarioDirType & a, int) {ScenarioDirType old = a; a = (ScenarioDirType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1269,7 +1269,7 @@
+ 	SCEN_VAR_FIRST = 0
+ } ScenarioVarType;
+ 
+-inline ScenarioVarType operator++(ScenarioVarType &, int);
++inline ScenarioVarType operator++(ScenarioVarType & a, int) {ScenarioVarType old = a; a = (ScenarioVarType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1288,7 +1288,7 @@
+ 	LAYER_FIRST=0
+ } LayerType;
+ 
+-inline LayerType operator++(LayerType &, int);
++inline LayerType operator++(LayerType & a, int) {LayerType old = a; a = (LayerType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1321,7 +1321,7 @@
+ 	BULLET_FIRST=0
+ } BulletType;
+ 
+-inline BulletType operator++(BulletType &, int);
++inline BulletType operator++(BulletType & a, int) {BulletType old = a; a = (BulletType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1437,7 +1437,7 @@
+ 	STRUCT_FIRST=0
+ } StructType;
+ 
+-inline StructType operator++(StructType &, int);
++inline StructType operator++(StructType & a, int) {StructType old = a; a = (StructType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ #define	STRUCTF_NONE				0L
+ #define	STRUCTF_ADVANCED_TECH	(1L << STRUCT_ADVANCED_TECH)
+@@ -1511,7 +1511,7 @@
+ 	OVERLAY_FIRST=0
+ } OverlayType;
+ 
+-inline OverlayType operator++(OverlayType &, int);
++inline OverlayType operator++(OverlayType & a, int) {OverlayType old = a; a = (OverlayType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1562,7 +1562,7 @@
+ 
+ #define INFANTRYF_DOG	(1L << INFANTRY_DOG)
+ 
+-inline InfantryType operator++(InfantryType &, int);
++inline InfantryType operator++(InfantryType & a, int) {InfantryType old = a; a = (InfantryType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -1611,7 +1611,7 @@
+ #endif
+ } UnitType;
+ 
+-inline UnitType operator++(UnitType &, int);
++inline UnitType operator++(UnitType & a, int) {UnitType old = a; a = (UnitType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ #define	UNITF_HTANK			(1L<<UNIT_HTANK)
+ #define	UNITF_MTANK			(1L<<UNIT_MTANK)
+@@ -1653,7 +1653,7 @@
+ #endif
+ } VesselType;
+ 
+-inline VesselType operator++(VesselType &, int);
++inline VesselType operator++(VesselType & a, int) {VesselType old = a; a = (VesselType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ #define	VESSELF_SS			(1L<<VESSEL_SS)
+ #define	VESSELF_DD			(1L<<VESSEL_DD)
+@@ -1688,7 +1688,7 @@
+ #define	AIRCRAFTF_LONGBOW		(1L << AIRCRAFT_LONGBOW)
+ #define	AIRCRAFTF_HIND			(1L << AIRCRAFT_HIND)
+ 
+-inline AircraftType operator++(AircraftType &, int);
++inline AircraftType operator++(AircraftType & a, int) {AircraftType old = a; a = (AircraftType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -2112,7 +2112,7 @@
+ 	TEMPLATE_FIRST=0
+ } TemplateType;
+ 
+-inline TemplateType operator++(TemplateType &, int);
++inline TemplateType operator++(TemplateType & a, int) {TemplateType old = a; a = (TemplateType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -2165,7 +2165,7 @@
+ 	TERRAIN_FIRST=0
+ } TerrainType;
+ 
+-inline TerrainType operator++(TerrainType &, int);
++inline TerrainType operator++(TerrainType & a, int) {TerrainType old = a; a = (TerrainType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -2195,7 +2195,7 @@
+ 	SMUDGE_FIRST=0
+ } SmudgeType;
+ 
+-inline SmudgeType operator++(SmudgeType &, int);
++inline SmudgeType operator++(SmudgeType & a, int) {SmudgeType old = a; a = (SmudgeType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -2294,7 +2294,7 @@
+ } AnimType;
+ 
+ 
+-inline AnimType operator++(AnimType &, int);
++inline AnimType operator++(AnimType & a, int) {AnimType old = a; a = (AnimType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /****************************************************************************
+@@ -2329,7 +2329,7 @@
+ 	DO_FIRST=0
+ } DoType;
+ 
+-inline DoType operator++(DoType &, int);
++inline DoType operator++(DoType & a, int) {DoType old = a; a = (DoType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ /*
+ **	This structure is associated with each maneuver type. It tells whether the
+@@ -2814,9 +2814,9 @@
+ 	TPF_USE_GRAD_PAL	=0x4000		// Use a gradient palette based on fore color
+ } TextPrintType;
+ 
+-inline TextPrintType operator |(TextPrintType, TextPrintType);
+-inline TextPrintType operator &(TextPrintType, TextPrintType);
+-inline TextPrintType operator ~(TextPrintType);
++inline TextPrintType operator |(TextPrintType a, TextPrintType b) {return (TextPrintType)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline TextPrintType operator &(TextPrintType a, TextPrintType b) {return (TextPrintType)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline TextPrintType operator ~(TextPrintType a) {return (TextPrintType)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ // Standard button text print flags.
+ #define TPF_BUTTON	(TPF_CENTER|TPF_6PT_GRAD|TPF_NOSHADOW)
+@@ -2882,7 +2882,7 @@
+ 	THEATER_FIRST=0
+ } TheaterType;
+ 
+-inline TheaterType operator++(TheaterType &, int);
++inline TheaterType operator++(TheaterType & a, int) {TheaterType old = a; a = (TheaterType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ #define	THEATERF_TEMPERATE		(1<<THEATER_TEMPERATE)
+ #define	THEATERF_SNOW				(1<<THEATER_SNOW)
+@@ -2915,7 +2915,7 @@
+ 	BSIZE_COUNT
+ } BSizeType;
+ 
+-inline BSizeType operator++(BSizeType &, int);
++inline BSizeType operator++(BSizeType & a, int) {BSizeType old = a; a = (BSizeType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ /**********************************************************************
+@@ -2970,7 +2970,7 @@
+ 	FACING_FIRST=0
+ } FacingType;
+ 
+-inline FacingType operator++(FacingType &, int);
++inline FacingType operator++(FacingType & a, int) {FacingType old = a; a = (FacingType)(((int)a)+1); return old;}	// GCC port: Watcom generated this from the declaration
+ inline FacingType operator + (FacingType f1, FacingType f2)
+ {
+ 	return (FacingType)(((int)f1 + (int)f2) & 0x07);
+--- a/CODE/DRIVE.H
++++ b/CODE/DRIVE.H
+@@ -203,9 +203,9 @@
+ 		static TrackType const Track1[24];
+ };
+ 
+-inline DriveClass::TrackControlType operator |(DriveClass::TrackControlType, DriveClass::TrackControlType);
+-inline DriveClass::TrackControlType operator &(DriveClass::TrackControlType, DriveClass::TrackControlType);
+-inline DriveClass::TrackControlType operator ~(DriveClass::TrackControlType);
++inline DriveClass::TrackControlType operator |(DriveClass::TrackControlType a, DriveClass::TrackControlType b) {return (DriveClass::TrackControlType)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline DriveClass::TrackControlType operator &(DriveClass::TrackControlType a, DriveClass::TrackControlType b) {return (DriveClass::TrackControlType)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline DriveClass::TrackControlType operator ~(DriveClass::TrackControlType a) {return (DriveClass::TrackControlType)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ #endif
+--- a/CODE/EDIT.H
++++ b/CODE/EDIT.H
+@@ -100,8 +100,8 @@
+ 		int IsReadOnly;
+ };
+ 
+-inline EditClass::EditStyle operator |(EditClass::EditStyle, EditClass::EditStyle);
+-inline EditClass::EditStyle operator &(EditClass::EditStyle, EditClass::EditStyle);
+-inline EditClass::EditStyle operator ~(EditClass::EditStyle);
++inline EditClass::EditStyle operator |(EditClass::EditStyle a, EditClass::EditStyle b) {return (EditClass::EditStyle)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline EditClass::EditStyle operator &(EditClass::EditStyle a, EditClass::EditStyle b) {return (EditClass::EditStyle)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline EditClass::EditStyle operator ~(EditClass::EditStyle a) {return (EditClass::EditStyle)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ #endif
+--- a/CODE/GADGET.H
++++ b/CODE/GADGET.H
+@@ -249,9 +249,9 @@
+ 		virtual int Clicked_On(KeyNumType & key, unsigned flags, int x, int y);
+ };
+ 
+-inline GadgetClass::FlagEnum operator |(GadgetClass::FlagEnum, GadgetClass::FlagEnum);
+-inline GadgetClass::FlagEnum operator &(GadgetClass::FlagEnum, GadgetClass::FlagEnum);
+-inline GadgetClass::FlagEnum operator ~(GadgetClass::FlagEnum);
++inline GadgetClass::FlagEnum operator |(GadgetClass::FlagEnum a, GadgetClass::FlagEnum b) {return (GadgetClass::FlagEnum)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline GadgetClass::FlagEnum operator &(GadgetClass::FlagEnum a, GadgetClass::FlagEnum b) {return (GadgetClass::FlagEnum)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline GadgetClass::FlagEnum operator ~(GadgetClass::FlagEnum a) {return (GadgetClass::FlagEnum)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ #endif
+--- a/CODE/JSHELL.H
++++ b/CODE/JSHELL.H
+@@ -202,9 +202,9 @@
+ **	The shape flags are likely to be "or"ed together and other such bitwise
+ **	manipulations. These instatiated operator templates allow this.
+ */
+-inline ShapeFlags_Type operator |(ShapeFlags_Type, ShapeFlags_Type);
+-inline ShapeFlags_Type operator &(ShapeFlags_Type, ShapeFlags_Type);
+-inline ShapeFlags_Type operator ~(ShapeFlags_Type);
++inline ShapeFlags_Type operator |(ShapeFlags_Type a, ShapeFlags_Type b) {return (ShapeFlags_Type)((int)a | (int)b);}	// GCC port: Watcom generated this from the declaration
++inline ShapeFlags_Type operator &(ShapeFlags_Type a, ShapeFlags_Type b) {return (ShapeFlags_Type)((int)a & (int)b);}	// GCC port: Watcom generated this from the declaration
++inline ShapeFlags_Type operator ~(ShapeFlags_Type a) {return (ShapeFlags_Type)(~(int)a);}	// GCC port: Watcom generated this from the declaration
+ 
+ 
+ void Set_Bit(void * array, int bit, int value);

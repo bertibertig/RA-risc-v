@@ -1,0 +1,231 @@
+# Smaller Watcom 10.6 habits GCC rejects: const functions writing bit-fields (mutable), virtual/const repeated at the definition, template<class T> instead of template<> for specialisations, implicit int, pointer->enum cast, friend injection (FIXED.H), a member function used without (), a missing include.
+--- a/CODE/EGOS.CPP
++++ b/CODE/EGOS.CPP
+@@ -41,6 +41,7 @@
+  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ 
+ #include 	"function.h"
++#include	"vector.h"	// GCC port: DynamicVectorClass is used below
+ 
+ /*
+ ** List of Ego Class instances
+--- a/CODE/EVENT.CPP
++++ b/CODE/EVENT.CPP
+@@ -551,7 +551,7 @@
+ 				Special = Data.Options.Data;
+ 				HouseClass * house = Houses.Raw_Ptr(ID);
+ 
+-				sprintf(txt, Text_String(TXT_SPECIAL_WARNING), house->Name);
++				sprintf(txt, Text_String(TXT_SPECIAL_WARNING), house->Name());	// GCC port: Name() (Watcom passed the function address)
+ 				Session.Messages.Add_Message(NULL, 0, txt,
+ 					house->RemapColor,
+ 					TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW, 1200);
+--- a/CODE/FIXED.H
++++ b/CODE/FIXED.H
+@@ -228,5 +228,16 @@
+ 		} Data;
+ };
+ 
++// GCC port: Watcom made the friend functions above visible outside the class ("friend injection", C++ before
++// 1998); today they are only found through an argument of type fixed, and RULES.CPP calls Sub_Saturate(1, 1).
++const fixed Round_Up(fixed const & value);
++const fixed Round_Down(fixed const & value);
++const fixed Round(fixed const & value);
++const fixed Saturate(fixed const & value, unsigned capvalue);
++const fixed Saturate(fixed const & value, fixed const & capvalue);
++const fixed Sub_Saturate(fixed const & value, unsigned capvalue);
++const fixed Sub_Saturate(fixed const & value, fixed const & capvalue);
++const fixed Inverse(fixed const & value);
++
+ 
+ #endif
+--- a/CODE/FOOT.H
++++ b/CODE/FOOT.H
+@@ -64,7 +64,7 @@
+ 		**	toggle when path limiting is true, but there is not target found within
+ 		**	the limited range.
+ 		*/
+-		unsigned IsScanLimited:1;
++		mutable unsigned IsScanLimited:1;	// GCC port: mutable (Greatest_Threat() const sets it; Watcom allowed that)
+ 
+ 		/*
+ 		**	If this unit has officially joined the team's group, then this flag is
+--- a/CODE/GLOBALS.CPP
++++ b/CODE/GLOBALS.CPP
+@@ -100,34 +100,34 @@
+ **	for that type are not allowed. For every case of a TFixedIHeap manager of
+ **	game objects, then a CCPtr can be instantiated for it.
+ */
+-template<class T> FixedIHeapClass * CCPtr<AircraftClass>::Heap = &Aircraft;
+-template<class T> FixedIHeapClass * CCPtr<AnimClass>::Heap = &Anims;
+-template<class T> FixedIHeapClass * CCPtr<BuildingClass>::Heap = &Buildings;
+-template<class T> FixedIHeapClass * CCPtr<BulletClass>::Heap = &Bullets;
+-template<class T> FixedIHeapClass * CCPtr<FactoryClass>::Heap = &Factories;
+-template<class T> FixedIHeapClass * CCPtr<HouseClass>::Heap = &Houses;
+-template<class T> FixedIHeapClass * CCPtr<InfantryClass>::Heap = &Infantry;
+-template<class T> FixedIHeapClass * CCPtr<OverlayClass>::Heap = &Overlays;
+-template<class T> FixedIHeapClass * CCPtr<SmudgeClass>::Heap = &Smudges;
+-template<class T> FixedIHeapClass * CCPtr<TeamClass>::Heap = &Teams;
+-template<class T> FixedIHeapClass * CCPtr<TeamTypeClass>::Heap = &TeamTypes;
+-template<class T> FixedIHeapClass * CCPtr<TemplateClass>::Heap = &Templates;
+-template<class T> FixedIHeapClass * CCPtr<TerrainClass>::Heap = &Terrains;
+-template<class T> FixedIHeapClass * CCPtr<TriggerClass>::Heap = &Triggers;
+-template<class T> FixedIHeapClass * CCPtr<TriggerTypeClass>::Heap = &TriggerTypes;
++template<> FixedIHeapClass * CCPtr<AircraftClass>::Heap = &Aircraft;
++template<> FixedIHeapClass * CCPtr<AnimClass>::Heap = &Anims;
++template<> FixedIHeapClass * CCPtr<BuildingClass>::Heap = &Buildings;
++template<> FixedIHeapClass * CCPtr<BulletClass>::Heap = &Bullets;
++template<> FixedIHeapClass * CCPtr<FactoryClass>::Heap = &Factories;
++template<> FixedIHeapClass * CCPtr<HouseClass>::Heap = &Houses;
++template<> FixedIHeapClass * CCPtr<InfantryClass>::Heap = &Infantry;
++template<> FixedIHeapClass * CCPtr<OverlayClass>::Heap = &Overlays;
++template<> FixedIHeapClass * CCPtr<SmudgeClass>::Heap = &Smudges;
++template<> FixedIHeapClass * CCPtr<TeamClass>::Heap = &Teams;
++template<> FixedIHeapClass * CCPtr<TeamTypeClass>::Heap = &TeamTypes;
++template<> FixedIHeapClass * CCPtr<TemplateClass>::Heap = &Templates;
++template<> FixedIHeapClass * CCPtr<TerrainClass>::Heap = &Terrains;
++template<> FixedIHeapClass * CCPtr<TriggerClass>::Heap = &Triggers;
++template<> FixedIHeapClass * CCPtr<TriggerTypeClass>::Heap = &TriggerTypes;
+ 
+-template<class T> FixedIHeapClass * CCPtr<HouseTypeClass>::Heap = &HouseTypes;
+-template<class T> FixedIHeapClass * CCPtr<BuildingTypeClass>::Heap = &BuildingTypes;
+-template<class T> FixedIHeapClass * CCPtr<AircraftTypeClass>::Heap = &AircraftTypes;
+-template<class T> FixedIHeapClass * CCPtr<InfantryTypeClass>::Heap = &InfantryTypes;
+-template<class T> FixedIHeapClass * CCPtr<BulletTypeClass>::Heap = &BulletTypes;
+-template<class T> FixedIHeapClass * CCPtr<AnimTypeClass>::Heap = &AnimTypes;
+-template<class T> FixedIHeapClass * CCPtr<UnitTypeClass>::Heap = &UnitTypes;
+-template<class T> FixedIHeapClass * CCPtr<VesselTypeClass>::Heap = &VesselTypes;
+-template<class T> FixedIHeapClass * CCPtr<TemplateTypeClass>::Heap = &TemplateTypes;
+-template<class T> FixedIHeapClass * CCPtr<TerrainTypeClass>::Heap = &TerrainTypes;
+-template<class T> FixedIHeapClass * CCPtr<OverlayTypeClass>::Heap = &OverlayTypes;
+-template<class T> FixedIHeapClass * CCPtr<SmudgeTypeClass>::Heap = &SmudgeTypes;
++template<> FixedIHeapClass * CCPtr<HouseTypeClass>::Heap = &HouseTypes;
++template<> FixedIHeapClass * CCPtr<BuildingTypeClass>::Heap = &BuildingTypes;
++template<> FixedIHeapClass * CCPtr<AircraftTypeClass>::Heap = &AircraftTypes;
++template<> FixedIHeapClass * CCPtr<InfantryTypeClass>::Heap = &InfantryTypes;
++template<> FixedIHeapClass * CCPtr<BulletTypeClass>::Heap = &BulletTypes;
++template<> FixedIHeapClass * CCPtr<AnimTypeClass>::Heap = &AnimTypes;
++template<> FixedIHeapClass * CCPtr<UnitTypeClass>::Heap = &UnitTypes;
++template<> FixedIHeapClass * CCPtr<VesselTypeClass>::Heap = &VesselTypes;
++template<> FixedIHeapClass * CCPtr<TemplateTypeClass>::Heap = &TemplateTypes;
++template<> FixedIHeapClass * CCPtr<TerrainTypeClass>::Heap = &TerrainTypes;
++template<> FixedIHeapClass * CCPtr<OverlayTypeClass>::Heap = &OverlayTypes;
++template<> FixedIHeapClass * CCPtr<SmudgeTypeClass>::Heap = &SmudgeTypes;
+ 
+ 
+ /* These variables are used to keep track of the slowest speed of a team */
+--- a/CODE/HOUSE.CPP
++++ b/CODE/HOUSE.CPP
+@@ -140,7 +140,7 @@
+ 
+ TFixedIHeapClass<HouseClass::BuildChoiceClass> HouseClass::BuildChoice;
+ 
+-int TFixedIHeapClass<HouseClass::BuildChoiceClass>::Save(Pipe &) const
++template<> int TFixedIHeapClass<HouseClass::BuildChoiceClass>::Save(Pipe &) const
+ {
+ 	return(true);
+ }
+--- a/CODE/INT.CPP
++++ b/CODE/INT.CPP
+@@ -39,8 +39,8 @@
+ #include	"mp.h"
+ #include "int.h"
+ 
+-int bignum::Error = 0;
+-bool bignum::Carry = false;
+-bool bignum::Borrow = false;
++template<> int bignum::Error = 0;
++template<> bool bignum::Carry = false;
++template<> bool bignum::Borrow = false;
+ bignum bignum::Remainder;
+ 
+--- a/CODE/IOOBJ.CPP
++++ b/CODE/IOOBJ.CPP
+@@ -371,7 +371,7 @@
+ 		assert(Object != NULL);
+ 	}
+ 
+-	((HouseClass *&)House) = HouseClass::As_Pointer((HousesType)House);
++	((HouseClass *&)House) = HouseClass::As_Pointer((HousesType)(intptr_t)House);
+ 	assert(House != NULL);
+ }
+ 
+--- a/CODE/MISSION.CPP
++++ b/CODE/MISSION.CPP
+@@ -519,7 +519,7 @@
+  * HISTORY:                                                                                    *
+  *   09/14/1996 JLB : Created.                                                                 *
+  *=============================================================================================*/
+-bool MissionClass::Is_Recruitable_Mission(MissionType mission) const
++bool MissionClass::Is_Recruitable_Mission(MissionType mission)
+ {
+ 	if (mission == MISSION_NONE) {
+ 		return(true);
+--- a/CODE/MIXFILE.CPP
++++ b/CODE/MIXFILE.CPP
+@@ -523,7 +523,7 @@
+  *   10/17/1994 JLB : Created.                                                                 *
+  *=============================================================================================*/
+ template<class T>
+-bool MixFileClass<T>::Offset(char const * filename, void ** realptr, MixFileClass ** mixfile, long * offset, long * size) const
++bool MixFileClass<T>::Offset(char const * filename, void ** realptr, MixFileClass ** mixfile, long * offset, long * size)
+ {
+ 	MixFileClass<T> * ptr;
+ 
+--- a/CODE/OBJECT.H
++++ b/CODE/OBJECT.H
+@@ -78,7 +78,7 @@
+ 		**	flag could be set by many different circumstances. It is automatically cleared
+ 		**	when the object is rerendered.
+ 		*/
+-		unsigned IsToDisplay:1;
++		mutable unsigned IsToDisplay:1;	// GCC port: mutable (Render() const sets it; Watcom allowed that)
+ 
+ 		/*
+ 		**	An object in the game may be valid yet held in a state of "limbo". Units are in such
+--- a/CODE/RADAR.CPP
++++ b/CODE/RADAR.CPP
+@@ -1442,8 +1442,8 @@
+ #pragma argsused
+ void RadarClass::Radar_Cursor(int forced)
+ {
+-	static 					_last_pos = -1;
+-	static 					_last_frame = -1;
++	static int				_last_pos = -1;
++	static int				_last_frame = -1;
+ #ifdef WIN32
+ 	GraphicViewPortClass 	* oldpage;
+ #else
+--- a/CODE/SLIDER.CPP
++++ b/CODE/SLIDER.CPP
+@@ -109,7 +109,7 @@
+  * HISTORY:                                                                                    *
+  *   09/20/1995 JLB : Created.                                                                 *
+  *=============================================================================================*/
+-virtual SliderClass::~SliderClass(void)
++SliderClass::~SliderClass(void)
+ {
+ 	if (PlusGadget) {
+ 		delete PlusGadget;
+--- a/CODE/TXTLABEL.CPP
++++ b/CODE/TXTLABEL.CPP
+@@ -86,7 +86,7 @@
+  * HISTORY:                                                                                    *
+  *   03/24/1995 BRR : Created.                                                                 *
+  *=============================================================================================*/
+-virtual int TextLabelClass::Draw_Me(int forced)
++int TextLabelClass::Draw_Me(int forced)
+ {
+ 	if (GadgetClass::Draw_Me(forced)) {
+ 		if (PixWidth == -1) {
+--- a/WIN32LIB/AUDIO/SOUNDINT.CPP
++++ b/WIN32LIB/AUDIO/SOUNDINT.CPP
+@@ -67,7 +67,7 @@
+ #include "memflag.h"
+ #include "audio.h"
+ 
+-extern	DebugBuffer[];
++extern	char DebugBuffer[];	// GCC port: type added (implicit int); unused
+ 
+ /***************************************************************************
+ ** All routines past this point must be locked for the sound driver to	  **

@@ -1,6 +1,6 @@
 # How the port works
 
-Plain-language explanation for the presentation. Status: **planned design (M0)** — this page is updated
+Plain-language explanation for the presentation. Status: **M2 (host build)** — this page is updated
 as each part is built.
 
 ## The idea in one picture
@@ -28,8 +28,8 @@ keep the game and swap the bottom layer.
 |---|---|---|
 | Game | units, buildings, AI, missions, the map — unchanged C++ | `third_party/CnC_Red_Alert/CODE` |
 | Westwood library | drawing buffers, sprites ("shapes"), fonts, palette, files, sound mixing | `third_party/CnC_Red_Alert/WIN32LIB` |
-| Assembly → C | the fast inner loops (sprite drawing, blits, decompression), originally x86 assembly — **we rewrite them** | `src/asm/` (from M2) |
-| Platform layer | screen, keys, mouse, clock, sound — **this is what we write** | `src/plat/` (from M2) |
+| Assembly → C | the fast inner loops (sprite drawing, blits, decompression), originally x86 assembly — **we rewrite them** | `src/asm/` |
+| Platform layer | screen, keys, mouse, clock, sound — **this is what we write** | `src/plat/` |
 | Board support | start without an OS, memory layout, files from the data image, UART | `bsp/` |
 
 ## Getting a 1996 compiler's code through a 2026 compiler
@@ -50,7 +50,69 @@ prepared copy for GCC, step by step:
 ```
 
 Every fix is a small, readable patch, so the difference to the original stays visible. A trial compile
-of all 317 files shows how far we are: 52 compiled at the start, 208 after the steps above.
+of all 317 files shows how far we are: 52 compiled at the start, 208 after the steps above, and all 254
+files the port keeps after M2's patches 0005–0016.
+
+Two 1996 habits needed more than a patch, because they change what the compiled program means:
+
+- **`bool` was an `int`.** Watcom C++ 10.6 had no `bool`; Westwood wrote `typedef int bool`. The code
+  relies on it (it counts down "bool" flags with `--`, and declares functions with `bool` in one file and
+  `int` in another). So the port keeps `bool` an int: `watcom_gcc.h` ends with `#define bool int`.
+- **Structures were packed.** Watcom was told to pack everything to 1 byte (`-zp1`); the game reads its
+  files straight into structures. `watcom_gcc.h` ends with `#pragma pack(push, 1)` after all system
+  headers, so only the game's own structures are packed. A check (`tools/check-packing.py`) proves no
+  system header is read under the pragma, and `src/plat/layout_check.cpp` stops the build if a file
+  header (MIX index, PCX, AUD …) ever gets the wrong size.
+
+What is built and what is left out is in `src/build/omit.txt` (network play, Westwood Online, the modem,
+DDE, the MPEG player; each with the reason). `tools/ra-build.py` writes a Ninja build for one target and
+language:
+
+```
+  tools/ra-build.py --target host --lang de   →  build/host-de/ra       (32-bit Linux, for checking)
+  tools/ra-build.py --target rv32 --lang en   →  build/rv32-en/ra.elf   (the board, from M4)
+```
+
+As in 1996, the Westwood library is linked as a library: when the game defines a function itself (it
+has its own keyboard class, for example), the game's version wins.
+
+## The platform layer: pretending to be Windows 95
+
+The game does not know it is not on Windows. It still calls `CreateWindowEx`, `PeekMessage`,
+`DirectDrawCreate`, `timeSetEvent` … and `src/plat/` answers each call in the simplest way that keeps the
+game happy. Underneath there is one small interface (`src/plat/plat.h`) that each machine implements:
+
+```
+   Red Alert (unchanged)
+        │  Windows / DirectX calls
+        ▼
+   src/plat/win32.cpp    window, message queue, keyboard + mouse state, timer, locks
+   src/plat/ddraw.cpp    DirectDraw: surfaces are plain blocks of RAM, the "primary" one is the screen
+   src/plat/dsound.cpp   DirectSound: "no sound card" for now
+   src/plat/files.cpp    files: C:\MAIN.MIX → main.mix (no drive letters, any upper/lower case)
+   src/plat/stubs.cpp    modem, Internet, IPX, movies: "not available"
+        │  plat.h: screen, palette, input events, clock, timer
+        ▼
+   src/plat/host/        Linux: no window; screenshots and scripted input (for checking)
+   src/plat/rv32/        the board: palette blitter, VNC input, CLINT timer (M4)
+```
+
+How a key press reaches the game, as on Windows:
+
+```
+  backend event "key 13 down"  →  win32.cpp puts WM_KEYDOWN in the message queue
+  game calls PeekMessage/DispatchMessage  →  the game's own window procedure (WINSTUB.CPP)
+  →  the game's keyboard class (KEY.CPP) stores the key  →  menus read it
+```
+
+How a picture reaches the screen: the game draws into its hidden page (RAM), copies it to the "primary
+surface" and unlocks that surface. The unlock is the moment `ddraw.cpp` tells the backend "a new
+picture": on the host it may be saved as a screenshot (`RA_SHOTS`), on the board the palette blitter shows
+it.
+
+The host build runs without a window: `make run-host RA_LANG=de RA_SHOTS=4000,10000` writes screenshots,
+`RA_INPUT="5000 key 13; 8000 click 320 200"` presses keys and clicks at given times. That is enough to
+check every screen against the original, and to compare frame hashes with the board later.
 
 ## Starting without an operating system
 

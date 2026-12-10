@@ -5,7 +5,8 @@
  * and newlib/glibc lack, without changing the original files:
  *   - calling-convention and segment keywords that mean nothing on a flat 32-bit target
  *   - the Watcom/MS C library extras the code calls (strupr, _makepath, _rotl, filelength ...)
- *   - "bool" was a typedef in 1996 (WATCOM.H, WWSTD.H); C++ has it built in, so those typedefs are skipped
+ *   - "bool" was "typedef int bool" in 1996 (WATCOM.H, WWSTD.H, BUFF.H ...): it stays an int here (see the
+ *     end of this file), so signatures, structure sizes and arithmetic on flags behave as in the original
  * Structure packing (/zp1) and signed char (/j) are compiler flags: -fsigned-char, packing per header
  * (see docs/results/m1-compile-trial.md).
  * Implementations that are not inline live in src/compat/watcom_gcc.cpp (M2).
@@ -13,8 +14,55 @@
 #ifndef RA_WATCOM_GCC_H
 #define RA_WATCOM_GCC_H
 
-/* built-in bool/true/false: skip the 1996 typedefs in WATCOM.H and WWSTD.H */
+/* the 1996 "enum {false=0,true=1}; typedef int bool;" (WATCOM.H, WWSTD.H, BUFF.H ...) is replaced by the
+   #define at the end of this file: skip those typedefs */
 #define TRUE_FALSE_DEFINED 1
+
+/* Every C/C++ library header the game uses, included now: "bool" becomes "int" at the end of this file
+   and must not reach the library's own headers. */
+#include <assert.h>
+#include <ctype.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+/* <math.h> declares Bessel functions y0/y1/j0/j1/jn/yn; the game has variables with those names (FUNCTION.H) */
+#define y0 libm_y0
+#define y1 libm_y1
+#define yn libm_yn
+#define j0 libm_j0
+#define j1 libm_j1
+#define jn libm_jn
+#include <math.h>
+#undef y0
+#undef y1
+#undef yn
+#undef j0
+#undef j1
+#undef jn
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <time.h>
+#include <new>
+#include <type_traits>
+#ifdef RA_OWN_CODE
+/* the port's own code (src/) may use the C++ library; it must be read before bool becomes int */
+#include <deque>
+#include <string>
+#include <vector>
+#endif
+#include <sys/types.h>
+#include <sys/stat.h>
+#ifndef __riscv
+#include <sys/timeb.h>
+#include <malloc.h>
+#include <memory.h>
+#include <unistd.h>
+#endif
 
 /* calling conventions and 16-bit segment keywords: no meaning on a flat 32-bit target */
 #define __cdecl
@@ -24,6 +72,7 @@
 #define _stdcall
 #define __pascal
 #define _pascal
+#undef __fastcall
 #define __fastcall
 #define __near
 #define _near
@@ -78,8 +127,10 @@ static inline int memicmp(const void *a, const void *b, size_t n) {
 	}
 	return 0;
 }
+#ifndef __NEWLIB__ /* newlib has strupr/strlwr */
 static inline char *strupr(char *s) { for (char *p = s; *p; p++) *p = (char)toupper((unsigned char)*p); return s; }
 static inline char *strlwr(char *s) { for (char *p = s; *p; p++) *p = (char)tolower((unsigned char)*p); return s; }
+#endif
 static inline char *strrev(char *s) {
 	size_t n = strlen(s);
 	for (size_t i = 0; i < n / 2; i++) { char t = s[i]; s[i] = s[n - 1 - i]; s[n - 1 - i] = t; }
@@ -126,6 +177,33 @@ template <class A, class B> static inline typename std::common_type<A, B>::type 
 #else
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define max(a, b) ((a) > (b) ? (a) : (b))
+#endif
+
+/* Watcom names for the file access modes used by WIN32LIB/INCLUDE/WWFILE.H (same values as FILE.H) */
+#define _READ 1
+#define _WRITE 2
+#define _strlwr strlwr
+#define _strupr strupr
+
+/* Watcom accepted a temporary as argument for a non-const reference: Load(FileStraw(file)). This returns the
+   temporary as a reference; it lives until the end of the full expression, exactly as in the original.
+   Used by patch 0006. */
+template <class T> inline T & Watcom_Temporary(T && temporary) { return temporary; }
+
+/* Watcom 10.6 had no built-in bool: the game's headers declared "typedef int bool" (4 bytes, any value).
+   Keeping that is what makes the 1996 code correct as written: declarations that say "bool" in the header
+   and "int" in the source match, "--" on a flag counts down, structures keep their size. (true/false stay
+   the C++ keywords; they convert to 1/0 like the 1996 enum.) Compiled with -funsigned-bitfields so that
+   "bool IsX:1" holds 0/1. Code that includes no game header (src/plat/host) does not include this file. */
+#ifndef RA_NO_INT_BOOL
+#define bool int
+#endif
+
+/* Watcom /zp1: every structure of the game is packed to 1 byte. Set here, after all library headers above,
+   so that only the game's own structures are affected (tools/check-packing.py verifies that no library header
+   is read after this point). File formats read straight into structures (MIX header: 6 bytes) depend on it. */
+#ifndef RA_NO_PACK
+#pragma pack(push, 1)
 #endif
 
 #endif /* RA_WATCOM_GCC_H */

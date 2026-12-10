@@ -16,7 +16,7 @@ N=$(ls "$DIR"/*.patch 2>/dev/null | wc -l)
 OUT=$(printf '%s/%04d-%s.patch' "$DIR" $((N + 1)) "$NAME")
 python3 -I "$ROOT/tools/ci-mirror.py" "$ROOT/third_party/CnC_Red_Alert" "$ROOT/build/ra-src.ref" >/dev/null
 : > "$OUT"
-for f in "$@"; do
+for f in $(printf "%s\n" "$@" | sort -u); do
 	(cd "$ROOT/build" && diff -u --label "a/$f" --label "b/$f" "ra-src.ref/$f" "ra-src/$f") >> "$OUT" || true
 done
 [ -s "$OUT" ] || { rm -f "$OUT"; echo "no changes in: $*" >&2; exit 1; }

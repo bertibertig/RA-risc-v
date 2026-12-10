@@ -16,8 +16,12 @@ DirectX/Windows layer with a bare-metal one and its x86 assembly with C/C++.
 
 ## Status
 
-M0: repository, plan and feasibility study; the bare-metal BSP and VP++ patches from the earlier ports;
-`hello` and a C++ runtime test build and run on the VP. German and English game data copied and checked. Next: inventory of the code to build (M1), then a host build (M2), in both languages.
+M2 done: the 32-bit Linux reference build reaches the main menu in German and English
+(`make run-host RA_LANG=de|en`), with keyboard and mouse; sound and movies are still off. All 254 kept
+game and library files compile for the host and for RV32; the 47 assembly files are C++. Next: a playable
+host build with sound (M3), then the RV32 build on the VP (M4–M7).
+
+![German main menu on the host build](docs/screenshots/m2-host-title-de.png)
 
 ## Dependencies
 
@@ -28,7 +32,8 @@ with Pillow, a VNC viewer, and `7z` to read CD images.
 
 ```bash
 sudo pacman -S --needed base-devel git cmake python python-pillow boost boost-libs libvncserver nlohmann-json \
-    riscv64-elf-gcc riscv64-elf-newlib riscv64-elf-binutils tigervnc p7zip
+    riscv64-elf-gcc riscv64-elf-newlib riscv64-elf-binutils tigervnc p7zip \
+    ninja lib32-glibc lib32-gcc-libs   # host build (32-bit, -m32)
 ```
 
 ## Getting started
@@ -43,6 +48,8 @@ scripts/setup-game.sh --lang de          # German game (default source: the Bott
 scripts/setup-game.sh --lang en          # English game (default source: the second Bottles install) → data/ra-en
 make check-data RA_LANG=de                # check the data: archives readable, language as expected
 make trial RA_LANG=de                     # prepare the source (build/ra-src) and syntax-check every file
+make host RA_LANG=de                      # 32-bit Linux reference build → build/host-de/ra (needs ninja and the 32-bit libraries)
+make run-host RA_LANG=de                  # run it headless: screenshots (PPM) in build/shots-de/
 ```
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
@@ -68,11 +75,26 @@ committed. For the VP the data is packed into an image under `build/`.
 RA-risc-v/
 ├── README.md, plan.md, FINDINGS.md   overview, plan with decisions, feasibility study
 ├── LICENSE                           GPL v3 (as the Red Alert source)
-├── Makefile                          RV32 builds (hello, cxxtest, later ra), VP build, game data, ra-src/inventory/trial, RA_LANG=de|en
+├── Makefile                          host build (host, run-host), RV32 builds (hello, cxxtest, later ra), VP build, game data, ra-src/inventory/trial, RA_LANG=de|en
 ├── src/
 │   ├── compat/watcom_gcc.h           Watcom C++ → GCC (keywords, C library extras, bool, min/max, BIG_ENDIAN)
-│   ├── compat/include/               stub system headers: windows.h, ddraw.h, dsound.h, dos.h, Greenleaf …
-│   └── ra-missing/CODE/              files missing from the EA release: PALETTE.H/.CPP, PHONE.H, PCX.H
+│   ├── compat/include/               stub system headers: windows.h, ddraw.h, dsound.h, dos.h, winsock.h, Greenleaf …
+│   ├── ra-missing/CODE/              files missing from the EA release: PALETTE.H/.CPP, PHONE.H, PCX.H
+│   ├── build/omit.txt                original objects the port leaves out (network, Westwood Online, modem …), with reasons
+│   ├── asm/                          C++ versions of the x86 assembly routines
+│   │   ├── win32lib/                 Westwood library: blits, lines, shapes, fonts, LCW/audio decompression, palette …
+│   │   └── code/                     game: JSHELL.H helpers, LCW compression, CPU id, coordinates …
+│   └── plat/                         platform layer (Windows/DirectX imitation)
+│       ├── plat.h                    interface to the machine: screen, palette, input, clock, timer
+│       ├── win32.cpp                 window + message queue, keyboard/mouse state, timeSetEvent, locks
+│       ├── ddraw.cpp                 DirectDraw over RAM surfaces; the primary surface is the screen
+│       ├── dsound.cpp                DirectSound (no driver yet: silent)
+│       ├── files.cpp                 Win32/DOS file calls, case-insensitive paths without drive letters
+│       ├── crt.cpp                   Watcom C library extras: itoa, _splitpath, _makepath …
+│       ├── stubs.cpp                 left-out parts (modem, Internet, IPX, DDE, VQA until L6): "not available"
+│       ├── layout_check.cpp          D7: sizes of file-format structures (MIX, PCX, AUD …)
+│       ├── main.cpp                  main(): platform start, data folder, the game's WinMain
+│       └── host/host.cpp             32-bit Linux backend: headless, PPM screenshots, scripted input, timer thread
 ├── patches/CnC_Red_Alert/            numbered fixes to the 1996 source (applied in build/ra-src, never in the submodule)
 ├── tools/
 │   ├── mix.py                        read MIX archives (encrypted and nested): list, extract, tree
@@ -81,7 +103,12 @@ RA-risc-v/
 │   ├── inventory.py                  original build: files, assembly routines, Windows/DirectX use
 │   ├── ci-mirror.py                  prepare the source for GCC in build/ra-src (names, EOF bytes, restored files, patches)
 │   ├── ra-patch.sh                   save an edit in build/ra-src as the next patch
-│   └── trial-compile.py              syntax-check every file of the original build, summary of errors
+│   ├── trial-compile.py              syntax-check every file of the original build, summary of errors
+│   ├── ra-build.py                   Ninja build for --target host|rv32 --lang de|en (build/<target>-<lang>/)
+│   ├── fix-for-scope.py              hoist old-style for-loop variables from compiler errors (made patch 0005)
+│   ├── check-packing.py              D7: no system header may be read under the game's #pragma pack(1)
+│   ├── cc1.sh                        trial-compile one original file with all errors
+│   └── cc-own.sh                     compile one file of src/ exactly as the build does
 ├── apps/
 │   ├── hello/main.c                  bring-up test: UART, framebuffer test pattern, keys/pointer echo
 │   └── cxxtest/main.cpp              C++ runtime test: global constructors, new/delete, virtual calls
@@ -112,8 +139,8 @@ RA-risc-v/
     └── screenshots/, videos/         PNG and WebM
 ```
 
-Not in the repository: `data/` (game data: `ra-de/`, `ra-en/`), `build/` (builds, data images, the prepared
-source `build/ra-src/`).
+Not in the repository: `data/` (game data: `ra-de/`, `ra-en/`), `build/` (builds: `host-de/`, `host-en/`,
+screenshots `shots-*/`, data images, the prepared source `build/ra-src/`).
 
 ## Licence
 

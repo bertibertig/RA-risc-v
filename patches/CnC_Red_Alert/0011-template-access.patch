@@ -1,0 +1,11 @@
+# Watcom did not check access inside templates: Generate_Prime() uses the private Int<>::RemainderTable. The type (no data) is made public.
+--- a/CODE/INT.H
++++ b/CODE/INT.H
+@@ -202,6 +202,7 @@
+ 		digit reg[PRECISION];
+ 
+ 
++	public:	// GCC port: Generate_Prime() below uses this type; Watcom did not check access in templates
+ 		struct RemainderTable
+ 		{
+ 			RemainderTable(const Int<PRECISION> & p) : HasZeroEntry(false)

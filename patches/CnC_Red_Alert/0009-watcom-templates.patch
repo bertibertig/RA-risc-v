@@ -1,0 +1,89 @@
+# More pre-standard template code: "class X<T>;" as instantiation hint (GCC: empty specialisation), template<> for member specialisations, typename for dependent types; the private struct HouseClass::BuildChoiceClass made public for its specialisations.
+--- a/CODE/FUNCTION.H
++++ b/CODE/FUNCTION.H
+@@ -1019,17 +1019,17 @@
+ extern CCPtr<TerrainTypeClass>	y25;
+ extern CCPtr<OverlayTypeClass>	y26;
+ extern CCPtr<SmudgeTypeClass>		y27;
+-class DynamicVectorClass<CCPtr<TeamTypeClass> >;
++//class DynamicVectorClass<CCPtr<TeamTypeClass> >;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<CCPtr<TeamTypeClass> > y002;
+-class DynamicVectorClass<CCPtr<TriggerTypeClass> >;
++//class DynamicVectorClass<CCPtr<TriggerTypeClass> >;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<CCPtr<TriggerTypeClass> > y001;
+-class DynamicVectorClass<TeamMissionClass *>;
++//class DynamicVectorClass<TeamMissionClass *>;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<TeamMissionClass *> xxx1;
+-class DynamicVectorClass<EventChoiceClass *>;
++//class DynamicVectorClass<EventChoiceClass *>;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<EventChoiceClass *> xxx2;
+-class DynamicVectorClass<ActionChoiceClass *>;
++//class DynamicVectorClass<ActionChoiceClass *>;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<ActionChoiceClass *> xxx3;
+-class DynamicVectorClass<EgoClass *>;
++//class DynamicVectorClass<EgoClass *>;	// GCC port: Watcom instantiation hint; GCC reads it as an (empty) specialisation
+ extern DynamicVectorClass<EgoClass *> whatever;
+ 
+ #endif
+--- a/CODE/HOUSE.CPP
++++ b/CODE/HOUSE.CPP
+@@ -145,16 +145,16 @@
+ 	return(true);
+ }
+ 
+-int TFixedIHeapClass<HouseClass::BuildChoiceClass>::Load(Straw &)
++template<> int TFixedIHeapClass<HouseClass::BuildChoiceClass>::Load(Straw &)
+ {
+ 	return(0);
+ }
+ 
+-void TFixedIHeapClass<HouseClass::BuildChoiceClass>::Code_Pointers(void)
++template<> void TFixedIHeapClass<HouseClass::BuildChoiceClass>::Code_Pointers(void)
+ {
+ }
+ 
+-void TFixedIHeapClass<HouseClass::BuildChoiceClass>::Decode_Pointers(void)
++template<> void TFixedIHeapClass<HouseClass::BuildChoiceClass>::Decode_Pointers(void)
+ {
+ }
+ 
+--- a/CODE/HOUSE.H
++++ b/CODE/HOUSE.H
+@@ -849,6 +849,7 @@
+ 		**	This structure is used to record a build request as determined by
+ 		**	the house AI processing. Higher priority build requests take precidence.
+ 		*/
++	public:	// GCC port: the type is public so HOUSE.CPP can specialise TFixedIHeapClass for it (GCC 16 checks access there)
+ 		struct BuildChoiceClass {
+ 			static void * operator new(size_t, void * ptr) {return(ptr);};
+ 			UrgencyType	Urgency;			// The urgency of the build request.
+@@ -861,6 +862,7 @@
+ 			void Code_Pointers(void) {};
+ 			void Decode_Pointers(void) {};
+ 		};
++	private:
+ 
+ 		static TFixedIHeapClass<BuildChoiceClass> BuildChoice;
+ 
+--- a/CODE/INT.CPP
++++ b/CODE/INT.CPP
+@@ -42,5 +42,5 @@
+ template<> int bignum::Error = 0;
+ template<> bool bignum::Carry = false;
+ template<> bool bignum::Borrow = false;
+-bignum bignum::Remainder;
++template<> bignum bignum::Remainder{};	// GCC port: {} makes it a definition (calls Int(void) as before)
+ 
+--- a/CODE/INT.H
++++ b/CODE/INT.H
+@@ -271,8 +271,8 @@
+ 		q.Randomize(rng, minQ, maxQ);
+ 		p = (q*2) + (unsigned short)1;
+ 
+-		T::RemainderTable rtQ(q);
+-		T::RemainderTable rtP(p);
++		typename T::RemainderTable rtQ(q);
++		typename T::RemainderTable rtP(p);
+ 
+ 		while (rtQ.HasZero() || rtP.HasZero() || !q.IsPrime() || !p.IsPrime()) {
+ 			q += 2;

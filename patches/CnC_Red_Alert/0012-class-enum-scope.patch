@@ -1,0 +1,51 @@
+# NULLDLG.CPP uses CD_SET, an enum member of WinModemClass (WIN32LIB/INCLUDE/WINCOMM.H), without the class name; qualified.
+--- a/CODE/NULLDLG.CPP
++++ b/CODE/NULLDLG.CPP
+@@ -548,7 +548,7 @@
+ 
+ 		case (MODEM_DIALER):
+ 			modemstatus = NullModem.Get_Modem_Status();
+-			if ( (modemstatus & CD_SET) ) {
++			if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 				status = Reconnect_Null_Modem();
+ 			} else {
+ 				status = Dial_Modem( DialSettings, true );
+@@ -557,7 +557,7 @@
+ 
+ 		case (MODEM_ANSWERER):
+ 			modemstatus = NullModem.Get_Modem_Status();
+-			if ( (modemstatus & CD_SET) ) {
++			if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 				status = Reconnect_Null_Modem();
+ 			} else {
+ 				status = Answer_Modem( DialSettings, true );
+@@ -7188,12 +7188,12 @@
+ 
+ 	modemstatus = NullModem.Get_Modem_Status();
+ 	if (reconnect) {
+-		if ( (modemstatus & CD_SET) ) {
++		if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 			connected = true;
+ 			Session.ModemService = true;
+ 			return( connected );
+ 		}
+-	} else if ( (modemstatus & CD_SET) ) {
++	} else if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 		NullModem.Hangup_Modem();
+ 		Session.ModemService = false;
+ 	}
+@@ -7377,12 +7377,12 @@
+ 
+ 	modemstatus = NullModem.Get_Modem_Status();
+ 	if (reconnect) {
+-		if ( (modemstatus & CD_SET) ) {
++		if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 			connected = true;
+ 			Session.ModemService = true;
+ 			return( connected );
+ 		}
+-	} else if ( (modemstatus & CD_SET) ) {
++	} else if ( (modemstatus & WinModemClass::CD_SET) ) {
+ 		NullModem.Hangup_Modem();
+ 		Session.ModemService = false;
+ 	}

@@ -27,3 +27,10 @@ void delay(unsigned ms);
 #ifdef __cplusplus
 }
 #endif
+
+/* Watcom critical-error handler (CODE/CDFILE.CPP, INIT.CPP): accepted and ignored */
+#define _HARDERR_IGNORE 0
+#define _HARDERR_RETRY 1
+#define _HARDERR_ABORT 2
+#define _HARDERR_FAIL 3
+static inline void _harderr(int (*)(unsigned, unsigned, unsigned *)) {}

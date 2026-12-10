@@ -17,9 +17,9 @@ extern "C" {
 typedef int BOOL;
 typedef unsigned char BYTE;
 typedef unsigned short WORD;
-typedef uint32_t DWORD;
-typedef int32_t LONG;
-typedef uint32_t ULONG;
+typedef unsigned long DWORD; /* long, as in the Windows SDK (32 bits on both targets) */
+typedef long LONG;
+typedef unsigned long ULONG;
 typedef unsigned int UINT;
 typedef int INT;
 typedef char CHAR;
@@ -163,6 +163,10 @@ typedef DWORD (*LPTHREAD_START_ROUTINE)(LPVOID);
 #define PM_REMOVE 1
 #define PM_NOREMOVE 0
 #define MB_OK 0
+#define IDOK 1
+#define IDCANCEL 2
+#define IDYES 6
+#define IDNO 7
 #define MB_ICONEXCLAMATION 0x30
 #define MB_ICONSTOP 0x10
 #define MB_YESNO 4
@@ -357,6 +361,62 @@ LONG SetWindowLong(HWND, int, LONG);
 }
 #endif
 
+
+/* ---- added for M2 (host build): DDE, file information, process/handle, more constants ---- */
+DECLARE_HANDLE(HSZ);
+DECLARE_HANDLE(HCONV);
+DECLARE_HANDLE(HDDEDATA);
+typedef HDDEDATA (CALLBACK *PFNCALLBACK)(UINT, UINT, HCONV, HSZ, HSZ, HDDEDATA, DWORD, DWORD);
+typedef struct _BY_HANDLE_FILE_INFORMATION {
+	DWORD dwFileAttributes; FILETIME ftCreationTime; FILETIME ftLastAccessTime; FILETIME ftLastWriteTime;
+	DWORD dwVolumeSerialNumber; DWORD nFileSizeHigh; DWORD nFileSizeLow; DWORD nNumberOfLinks;
+	DWORD nFileIndexHigh; DWORD nFileIndexLow;
+} BY_HANDLE_FILE_INFORMATION, *LPBY_HANDLE_FILE_INFORMATION;
+BOOL GetFileInformationByHandle(HANDLE, LPBY_HANDLE_FILE_INFORMATION);
+BOOL FileTimeToDosDateTime(const FILETIME *, WORD *, WORD *);
+BOOL DosDateTimeToFileTime(WORD, WORD, LPFILETIME);
+BOOL SetFileTime(HANDLE, const FILETIME *, const FILETIME *, const FILETIME *);
+#define FILE_ATTRIBUTE_READONLY 0x01
+#define FILE_ATTRIBUTE_HIDDEN 0x02
+#define FILE_ATTRIBUTE_SYSTEM 0x04
+#define FILE_ATTRIBUTE_ARCHIVE 0x20
+#define FILE_ATTRIBUTE_TEMPORARY 0x100
+UINT SetErrorMode(UINT);
+#define SEM_FAILCRITICALERRORS 0x0001
+DWORD GetVersion(void);
+BOOL DuplicateHandle(HANDLE, HANDLE, HANDLE, HANDLE *, DWORD, BOOL, DWORD);
+#define DUPLICATE_CLOSE_SOURCE 0x1
+#define DUPLICATE_SAME_ACCESS 0x2
+#define THREAD_ALL_ACCESS 0x1f03ff
+SHORT VkKeyScan(char);
+#define SW_SHOWNORMAL 1
+#define SW_SHOWMINIMIZED 2
+#define SW_SHOWMAXIMIZED 3
+#define SW_MINIMIZE 6
+#define SW_RESTORE 9
+#define MB_ICONQUESTION 0x20
+#define MB_ICONINFORMATION 0x40
+#define E_NOTIMPL ((HRESULT)0x80004001L)
+#define E_FAIL ((HRESULT)0x80004005L)
+BOOL SetCommBreak(HANDLE);
+BOOL ClearCommBreak(HANDLE);
+BOOL EscapeCommFunction(HANDLE, DWORD);
+#define SETDTR 5
+#define CLRDTR 6
+#define ERROR 0 /* wingdi.h (region result); WIN32LIB/IFF/WRITEPCX.CPP relies on it */
+
+/* for CODE/WINSTUB.CPP (window procedure, dialogs) */
+typedef BOOL (CALLBACK *DLGPROC)(HWND, UINT, WPARAM, LPARAM);
+#define MAKEINTRESOURCE(i) ((LPSTR)((ULONG)((WORD)(i))))
+int DialogBox(HINSTANCE, LPCSTR, HWND, DLGPROC);
+UINT RegisterWindowMessage(LPCSTR);
+#define PM_NOYIELD 0x0002
+#define SC_CLOSE 0xF060
+#define SC_SCREENSAVE 0xF140
+#define SM_CXSCREEN 0
+#define SM_CYSCREEN 1
+
 #include "mmsystem.h"
+#include "winsock.h" /* the real windows.h includes it too (CODE/TCPIP.H relies on that) */
 
 #endif

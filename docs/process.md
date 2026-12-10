@@ -43,3 +43,22 @@ Short log of how the port was approached, for the presentation (decisions, dead 
   The rest is a list of the same few Watcom habits; that is M2's work.
 - Rule kept from day one: the original files are never edited; fixes are numbered patches applied to a
   prepared copy, so the presentation can show exactly what had to change.
+
+## 2026-12-10 – M2: from compiling to the title screen
+
+- The remaining compile errors were the same few Watcom habits many times over. A small script fixed the
+  old `for`-loop scope from the compiler's own error messages (59 places); the rest are hand-made patches.
+- The biggest surprise was `bool`. Treating 1996's `typedef int bool` as a real C++ `bool` broke code in a
+  dozen places. Keeping it an `int`, exactly as the original compiler saw it, fixed them all at once:
+  porting old code goes better when the new compiler is made to see what the old one saw.
+- The 47 assembly files were split between two helper agents. The one doing decompression, sound and
+  random numbers checked its work against the real 1996 assembly: it reassembled the TASM files with a
+  modern assembler and compared both versions on thousands of random inputs.
+- The platform layer pretends to be Windows 95 and DirectX: about 1,600 lines. Then the game ran, and
+  showed nothing. Each of the following took one look with the debugger:
+  - it waited for "your window is active now" (Windows sends that when a window is shown);
+  - it crashed upper-casing a file name in place: in 1996, text in the program could be changed;
+  - it asked for the CD: the developers' own `-CD` switch turns that off;
+  - it froze in a fade: the game runs three timers at once, and the first imitation had room for one.
+- Result: the main menu in German and in English, and the menu reacts to a scripted key press and mouse
+  move. The host build has no window yet; it takes screenshots, which is all the checking needs.

@@ -1,0 +1,12 @@
+# MPEGMOVIE adds an alternative movie path through Westwood's MPEG DLL (MOVIE.H), which is not in the release. Off: the game plays its VQA movies with its own player.
+--- a/CODE/DEFINES.H
++++ b/CODE/DEFINES.H
+@@ -132,7 +132,7 @@
+ // Define DVD to turn on RADVD additions/changes - Denzil
+ #ifdef DVD
+ //#define INTERNET_OFF
+-#define MPEGMOVIE
++//#define MPEGMOVIE	// GCC port: off - the MPEG player DLL (MOVIE.H) is not part of the release; the game's own VQA player is used
+ //#define MCIMPEG
+ #endif
+ 

@@ -3,8 +3,8 @@
  * CODE/WRITEPCX.CPP uses it). Reconstructed from its use: PCX_HEADER comes from FILEPCX.H (same
  * structure in CODE/, WIN32LIB/IFF and WIN32LIB/INCLUDE), plus the declaration of the Red Alert writer.
  */
-#ifndef PCX_H
-#define PCX_H
+#ifndef RA_MISSING_PCX_H	// not PCX_H: FILEPCX.H uses that guard
+#define RA_MISSING_PCX_H
 #include "filepcx.h"
 class FileClass;
 class GraphicBufferClass;

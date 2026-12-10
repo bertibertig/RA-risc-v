@@ -6,6 +6,9 @@
 #                           case-insensitive names, DOS EOF bytes removed, src/ra-missing, patches)
 #   make inventory          files, assembly routines, Windows/DirectX use (docs/results/m1-inventory.md)
 #   make trial              syntax-check every C/C++ file of the original build (docs/results/m1-compile-trial.md)
+#   make host               build the 32-bit Linux reference build (build/host-$(RA_LANG)/ra; tools/ra-build.py + ninja)
+#   make run-host           run it headless on data/ra-$(RA_LANG): screenshots (PPM) in build/shots-$(RA_LANG)
+#                           RA_SHOTS=3000,8000 (ms), RA_QUIT_MS=10000, RA_INPUT="2000 key 13; 4000 click 320 200"
 #   make vp                 build RISC-V VP++ with the project patches (release)
 #   make hello              build apps/hello for RV32 (bring-up test from the Quake port)
 #   make run-hello          run apps/hello on the VP (VNC on port 5900)
@@ -16,7 +19,7 @@
 # its own data folder (data/ra-de, data/ra-en) and its own build (the source switches dialog layouts and
 # some texts with -DGERMAN / -DENGLISH, as the original Watcom makefile did with GERMAN=1).
 #
-# The Red Alert targets (ra, run-ra, host build) follow from M1 on (plan.md).
+# The RV32 game targets (ra, run-ra) follow in M4 (plan.md).
 #
 # Toolchain prefix: auto-detected (Arch: riscv64-elf-, course toolchain: riscv64-unknown-elf-),
 # override with CROSS=...
@@ -97,7 +100,7 @@ $(FLAGS_STAMP): FORCE
 	@echo '$(FLAGS_NOW)' | cmp -s - $@ || echo '$(FLAGS_NOW)' > $@
 FORCE:
 
-.PHONY: FORCE all setup check-data ra-src inventory trial vp hello run-hello cxxtest run-cxxtest clean disasm-hello
+.PHONY: FORCE all setup check-data ra-src inventory trial host run-host vp hello run-hello cxxtest run-cxxtest clean disasm-hello
 
 all: hello cxxtest
 
@@ -115,6 +118,16 @@ inventory:
 
 trial: ra-src inventory
 	python3 -I tools/trial-compile.py --lang $(RA_LANG)
+
+host: ra-src
+	python3 -I tools/ra-build.py --target host --lang $(RA_LANG)
+	ninja -C build/host-$(RA_LANG)
+
+RA_SHOTS ?= 4000,10000,20000
+RA_QUIT_MS ?= 20000
+run-host: host
+	RA_DATA=$(RA_DATA) RA_SHOT_DIR=build/shots-$(RA_LANG) RA_SHOTS=$(RA_SHOTS) RA_QUIT_MS=$(RA_QUIT_MS) \
+	RA_INPUT="$(RA_INPUT)" build/host-$(RA_LANG)/ra
 
 vp:
 	scripts/build-vp.sh

@@ -108,20 +108,33 @@ Watcom keywords and C library extras) and stub system headers in `src/compat/inc
 DirectX, Greenleaf). Include search follows Watcom's rule: `"..."` the source's own folder first
 (`-iquote`), `<...>` only the component's include folders.
 
-### Decision D7 (proposal for M2): structure packing as in Watcom (`/zp1`)
+### Decision D7 (in effect since M2): structure packing as in Watcom (`/zp1`)
 
 The original packs every structure to 1 byte, and the game reads some of them straight from files (shape
-and file headers, saves). `-fpack-struct` would also change the C library's own structures, so instead:
+and file headers, saves). `-fpack-struct` would also change the C library's own structures, so instead
 `watcom_gcc.h` includes every system header the game uses first (their include guards keep them out
-later), then the mirror wraps each Red Alert header and source in `#pragma pack(push, 1)` / `pop`.
-To be checked against the file formats in M2 (`sizeof` tests of the known headers).
+later) and ends with `#pragma pack(push, 1)`, so the pragma covers only the game's own code.
+`tools/check-packing.py` proves that no system header is first read under the pragma (0 files);
+`src/plat/layout_check.cpp` stops the build if a file-format structure has the wrong size (MIX index and
+header, PCX, AUD, LCW header), on host and RV32.
 
-### Decision D8 (proposal for M2): keep the DirectX interfaces, back them with the board
+Related, from M2: **`bool` stays an `int`** as in 1996 (`#define bool int` at the end of `watcom_gcc.h`).
+The game counts "bool" flags down, mixes `bool` and `int` in declarations of the same function, and its
+structures (saves) were laid out with a 4-byte bool.
+
+### Decision D8 (in effect since M2): keep the DirectX interfaces, back them with the board
 
 The game talks to the screen and sound through a few DirectDraw/DirectSound calls (inventory: 7 and 3
-files). Rather than rewriting those files, the platform layer can implement the same small interfaces:
-surfaces in RAM, `Flip`/`Blt` to the screen via the palette blitter, a sound buffer feeding the PCM device.
-The original drawing code (`GraphicBufferClass`) then stays as it is.
+files). Rather than rewriting those files, the platform layer (`src/plat/`) implements the same small
+interfaces: surfaces in RAM, the primary surface is the screen (shown on unlock/palette change), a sound
+buffer that will feed the PCM device. The original drawing code (`GraphicBufferClass`) stays as it is.
+The Windows calls get the same treatment (`win32.cpp`: message queue, the game's own window procedure in
+`WINSTUB.CPP`, several `timeSetEvent` timers). Under it, one small interface (`plat.h`) per machine:
+`src/plat/host/` (Linux, headless) and later `src/plat/rv32/`.
+
+D3 corrected (M2): the game runs three periodic Windows timers (game clock, mouse cursor, sound mixer),
+on Windows each on its own thread. The host runs them as threads; the board will run them from the timer
+interrupt (CLINT), so the callbacks must stay short, as they were on Windows.
 
 ## Milestones
 

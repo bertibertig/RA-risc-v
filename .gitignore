@@ -1,6 +1,6 @@
 # game data (scripts/setup-game.sh): never committed
-data/
-build/
+/data/
+/build/
 *.o
 *.d
 *.elf

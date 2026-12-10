@@ -151,4 +151,31 @@ Measured, not estimated: [docs/results/m1-inventory.md](docs/results/m1-inventor
 Also found: the C library's `BIG_ENDIAN` macro would have switched the game's bit fields to big-endian
 layout (`DEFINES.H`), and Westwood's `random()` clashes with the C library's; both handled in
 `watcom_gcc.h`. The 1996 `typedef int bool` is skipped (C++ has `bool`), and `char` is signed as in Watcom
-(`-fsigned-char`; RISC-V GCC defaults to unsigned).
+(`-fsigned-char`; RISC-V GCC defaults to unsigned). Corrected in M2: `bool` must stay an `int` (see below).
+
+## M2: host build to the title screen (2026-12-10)
+
+- **All 254 kept files compile** (German, English, RV32) with patches 0005–0016; 81 objects left out
+  (`src/build/omit.txt`: network, Westwood Online, modem, DDE, MCI/MPEG, the DOS movie player for now).
+- **`bool` is an `int`**: making the 1996 typedef a real `bool` broke `--` on flags and made declarations of
+  the same function disagree (`Take_Damage`); keeping it an int (`#define bool int`) fixed all of them at once.
+- **Packing (D7) works**: 0 system headers under the pragma; file headers have their 1996 sizes.
+- **Linking like 1996**: the Westwood library must be a static library. The game replaces some library
+  parts with its own (keyboard class, `Load_Picture`, `Read_PCX_File`); Watcom's linker took the game's
+  copy, so the library goes into `win32lib.a`. Both define a global `TickCount` of different types (the
+  library's was silently overridden in 1996); the library's is renamed.
+- **47 assembly files → C++** (`src/asm/`): checked against the original by reassembling the TASM source
+  with yasm and comparing outputs on random inputs (LCW, audio decoders, random numbers, bit helpers:
+  0 differences). Drawing routines (blits, shapes, fonts, lines, mouse) are translated; known places where
+  the original read garbage registers or past tables are documented in the files.
+- **Runtime fixes on the way to the title screen**:
+  - Watcom kept string literals writable; the game uppercases file names in place (`MIXFILE.CPP`). On the
+    board all RAM is writable; the host makes its read-only data writable at start.
+  - The game waits for `WM_ACTIVATEAPP` before it draws: `ShowWindow` sends it.
+  - Three `timeSetEvent` timers at once (clock, mouse, sound): a single-timer imitation silently stopped
+    the game clock, and the palette fade waited forever.
+  - The CD check: the game's own developer switch `-CD<path>` ("all files local") is passed by default,
+    since the data folder holds the CD files.
+  - The MPEG movie path (`MPEGMOVIE`, needs a DLL not in the release) is switched off (patch 0016).
+- **Result**: title screen and main menu in German (640×400) and English (640×480, from its
+  `REDALERT.INI`); keyboard and mouse reach the menu. Sound and movies are off (later milestones).

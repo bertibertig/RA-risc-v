@@ -27,7 +27,7 @@ COMPAT = os.path.join(ROOT, "src", "compat")
 
 DEFS = ["-DWIN32=1", "-D_WIN32=1"]
 LANG_DEFS = {"de": ["-DGERMAN=1"], "en": ["-DENGLISH=1"]}
-FLAGS = ["-fsyntax-only", "-std=gnu++14", "-fpermissive", "-fsigned-char", "-w", "-fmax-errors=50"]
+FLAGS = ["-fsyntax-only", "-std=gnu++14", "-fpermissive", "-fsigned-char", "-funsigned-bitfields", "-w", "-fmax-errors=50"]
 RV32 = ["-march=rv32imafdc", "-mabi=ilp32f"]
 
 

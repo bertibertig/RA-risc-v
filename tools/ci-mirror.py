@@ -49,9 +49,56 @@ def resolve(directory, spelling, index):
     return cur if (os.path.isfile(cur) or os.path.basename(cur).upper() in index.get(os.path.dirname(cur), {})) else None
 
 
+def sync(new, old):
+    """Make old identical to new, touching only what differs. Returns the number of changed entries."""
+    changed = 0
+    os.makedirs(old, exist_ok=True)
+    for dirpath, dirnames, filenames in os.walk(new):
+        rel = os.path.relpath(dirpath, new)
+        odir = os.path.join(old, rel)
+        names = set(dirnames) | set(filenames)
+        if os.path.isdir(odir) and not os.path.islink(odir):
+            for n in set(os.listdir(odir)) - names:
+                q = os.path.join(odir, n)
+                if os.path.isdir(q) and not os.path.islink(q):
+                    shutil.rmtree(q)
+                else:
+                    os.remove(q)
+                changed += 1
+        for n in list(dirnames) + filenames:
+            a, b = os.path.join(dirpath, n), os.path.join(odir, n)
+            if os.path.islink(a):
+                if not (os.path.islink(b) and os.readlink(b) == os.readlink(a)):
+                    if os.path.lexists(b):
+                        shutil.rmtree(b) if (os.path.isdir(b) and not os.path.islink(b)) else os.remove(b)
+                    os.symlink(os.readlink(a), b)
+                    changed += 1
+                if n in dirnames:
+                    dirnames.remove(n)  # do not descend into symlinked dirs
+            elif os.path.isdir(a):
+                if os.path.lexists(b) and (os.path.islink(b) or not os.path.isdir(b)):
+                    os.remove(b)
+                os.makedirs(b, exist_ok=True)
+            else:
+                with open(a, "rb") as f:
+                    data = f.read()
+                same = False
+                if os.path.isfile(b) and not os.path.islink(b):
+                    with open(b, "rb") as f:
+                        same = f.read() == data
+                if not same:
+                    if os.path.lexists(b):
+                        os.remove(b)
+                    with open(b, "wb") as f:
+                        f.write(data)
+                    changed += 1
+    return changed
+
+
 def main(argv):
     src = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(ROOT, "third_party", "CnC_Red_Alert"))
-    dest = os.path.abspath(argv[2] if len(argv) > 2 else os.path.join(ROOT, "build", "ra-src"))
+    final = os.path.abspath(argv[2] if len(argv) > 2 else os.path.join(ROOT, "build", "ra-src"))
+    dest = final + ".new"  # built here, then only changed files are synced to final (keeps mtimes for ninja)
     index, spellings, files = {}, set(), 0
     origin = {}  # (folder in src, file name) -> real path, for files restored from src/ra-missing
     overlay = os.path.join(ROOT, "src", "ra-missing")
@@ -122,8 +169,10 @@ def main(argv):
         if r.returncode:
             print(f"patch FAILED: {pf}\n{r.stdout}{r.stderr}")
             return 1
+    changed = sync(dest, final)
+    shutil.rmtree(dest)
     print(f"{files} files ({copies} without DOS EOF byte), {links} other spellings, {len(patches)} patches "
-          f"-> {os.path.relpath(dest, ROOT)}")
+          f"-> {os.path.relpath(final, ROOT)} ({changed} changed)")
     return 0
 
 

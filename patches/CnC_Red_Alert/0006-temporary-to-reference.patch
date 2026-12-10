@@ -1,0 +1,131 @@
+# Watcom accepted a temporary object as argument for a non-const reference parameter (Load(FileStraw(file))); GCC does not. Watcom_Temporary() (src/compat/watcom_gcc.h) passes the same temporary, with the same lifetime.
+--- a/CODE/CCINI.CPP
++++ b/CODE/CCINI.CPP
+@@ -109,7 +109,7 @@
+  *=============================================================================================*/
+ bool CCINIClass::Load(FileClass & file, bool withdigest)
+ {
+-	return(Load(FileStraw(file), withdigest));
++	return(Load(Watcom_Temporary(FileStraw(file)), withdigest));
+ }
+ 
+ 
+@@ -185,7 +185,7 @@
+  *=============================================================================================*/
+ int CCINIClass::Save(FileClass & file, bool withdigest) const
+ {
+-	return(Save(FilePipe(file), withdigest));
++	return(Save(Watcom_Temporary(FilePipe(file)), withdigest));
+ }
+ 
+ 
+--- a/CODE/INI.CPP
++++ b/CODE/INI.CPP
+@@ -178,7 +178,7 @@
+  *=============================================================================================*/
+ bool INIClass::Load(FileClass & file)
+ {
+-	return(Load(FileStraw(file)));
++	return(Load(Watcom_Temporary(FileStraw(file))));
+ }
+ 
+ 
+@@ -314,7 +314,7 @@
+  *=============================================================================================*/
+ int INIClass::Save(FileClass & file) const
+ {
+-	return(Save(FilePipe(file)));
++	return(Save(Watcom_Temporary(FilePipe(file))));
+ }
+ 
+ 
+--- a/CODE/INIT.CPP
++++ b/CODE/INIT.CPP
+@@ -274,14 +274,14 @@
+ 	/*
+ 	**	Find and process any rules for this game.
+ 	*/
+-	if (RuleINI.Load(CCFileClass("RULES.INI"), false)) {
++	if (RuleINI.Load(Watcom_Temporary(CCFileClass("RULES.INI")), false)) {
+ 		Rule.Process(RuleINI);
+ 	}
+ #ifdef FIXIT_CSII	//	checked - ajw 9/28/98
+ 	//  Aftermath runtime change 9/29/98
+ 	//	This is safe to do, as only rules for aftermath units are included in this ini.
+ 	if (Is_Aftermath_Installed() == true) {
+-		if (AftermathINI.Load(CCFileClass("AFTRMATH.INI"), false)) {
++		if (AftermathINI.Load(Watcom_Temporary(CCFileClass("AFTRMATH.INI")), false)) {
+ 			Rule.Process(AftermathINI);
+ 		}
+ 	}
+@@ -3409,7 +3409,7 @@
+ 	**	Fetch the tutorial message data.
+ 	*/
+ 	INIClass ini;
+-	ini.Load(CCFileClass("TUTORIAL.INI"));
++	ini.Load(Watcom_Temporary(CCFileClass("TUTORIAL.INI")));
+ 	for (int index = 0; index < ARRAY_SIZE(TutorialText); index++) {
+ 		TutorialText[index] = NULL;
+ 
+--- a/CODE/READLINE.CPP
++++ b/CODE/READLINE.CPP
+@@ -60,7 +60,7 @@
+ 
+ int Read_Line(FileClass & file, char * buffer, int len, bool & eof)
+ {
+-	return(Read_Line(FileStraw(file), buffer, len, eof));
++	return(Read_Line(Watcom_Temporary(FileStraw(file)), buffer, len, eof));
+ }
+ 
+ 
+--- a/CODE/SAVELOAD.CPP
++++ b/CODE/SAVELOAD.CPP
+@@ -879,7 +879,7 @@
+ 	**	Rescan the scenario file for any rules updates.
+ 	*/
+ 	CCINIClass ini;
+-	int result = ini.Load(CCFileClass(Scen.ScenarioName), true);
++	int result = ini.Load(Watcom_Temporary(CCFileClass(Scen.ScenarioName)), true);
+ 
+ 	/*
+ 	**	Reset the rules values to their initial settings.
+@@ -958,7 +958,7 @@
+ 		     	}
+ 			}
+ 			CCINIClass mpini;
+-			if (mpini.Load(CCFileClass("MPLAYER.INI"), false)) {
++			if (mpini.Load(Watcom_Temporary(CCFileClass("MPLAYER.INI")), false)) {
+ 				Rule.General(mpini);
+ 				Rule.Recharge(mpini);
+ 				Rule.AI(mpini);
+--- a/CODE/SCENARIO.CPP
++++ b/CODE/SCENARIO.CPP
+@@ -472,7 +472,7 @@
+ 		     	}
+ 			}
+ 			CCINIClass ini;
+-			if (ini.Load(CCFileClass("MPLAYER.INI"), false)) {
++			if (ini.Load(Watcom_Temporary(CCFileClass("MPLAYER.INI")), false)) {
+ 				Rule.General(ini);
+ 				Rule.Recharge(ini);
+ 				Rule.AI(ini);
+@@ -2349,7 +2349,7 @@
+ 	**	the mission.ini file.  VG 10/17/96
+ 	*/
+ 	INIClass mini;
+-	mini.Load(CCFileClass("MISSION.INI"));
++	mini.Load(Watcom_Temporary(CCFileClass("MISSION.INI")));
+ 	mini.Get_TextBlock(fname, Scen.BriefingText, sizeof(Scen.BriefingText));
+ 
+ 	/*
+--- a/CODE/SESSION.CPP
++++ b/CODE/SESSION.CPP
+@@ -743,7 +743,7 @@
+ 
+ 	//	Create filename and read the file.
+ 	INIClass ini;
+-	if (ini.Load(RawFileClass(CONFIG_FILE_NAME))) {
++	if (ini.Load(Watcom_Temporary(RawFileClass(CONFIG_FILE_NAME)))) {
+ 
+ 		//	Get the player's last-used Handle
+ 		ini.Get_String("MultiPlayer", "Handle", "Noname", Handle, sizeof(Handle));

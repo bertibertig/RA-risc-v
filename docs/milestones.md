@@ -7,7 +7,7 @@ measurements (if any), screenshots (`docs/screenshots/`) and videos (`docs/video
 |---|---|---|---|
 | M0 | Repo, submodules, plan, docs, `hello` and C++ test run | done | 2026-12-09 |
 | M1 | Game data (German, English); inventory of files, asm routines, DirectX calls; Watcom → GCC layer; compile trial | done (208/317 files compile) | 2026-12-10 |
-| M2 | Host build: title screen and menu | open | |
+| M2 | Host build: title screen and menu | done (German + English, keyboard + mouse) | 2026-12-10 |
 | M3 | Host build playable, sound, input recording + frame hashes, instructions/frame | open | |
 | M4 | RV32 bare-metal build links | open | |
 | M5 | Boots on the VP (UART log, MIX files) | open | |
@@ -66,3 +66,27 @@ Inventory and compile trial (2026-12-10):
   German and English; 210/317 with `riscv64-elf-g++` for RV32 →
   [results/m1-compile-trial.md](results/m1-compile-trial.md). The remaining failures and their fixes are
   listed in [FINDINGS.md](../FINDINGS.md#m1-inventory-and-compile-trial-2026-12-10).
+
+## M2 – Host build to the title screen (2026-12-10)
+
+- All 254 C/C++ files the port keeps compile (German, English, RV32): patches 0005–0016 for the Watcom
+  habits, `bool` kept an `int`, structure packing (D7) with a check that no system header is packed and
+  size checks of the file headers. 81 objects left out, each with a reason (`src/build/omit.txt`).
+- The 47 assembly files are C++ now (`src/asm/`); the non-drawing ones were compared against the original
+  assembly (reassembled with yasm) on random inputs: 0 differences.
+- Platform layer (`src/plat/`, D8): Windows message queue around the game's own window procedure,
+  keyboard/mouse state, three `timeSetEvent` timers, files without drive letters and case, DirectDraw over
+  RAM surfaces, DirectSound "no driver", stubs for modem/Internet/IPX/movies. Host backend without a
+  window: screenshots (`RA_SHOTS`), scripted input (`RA_INPUT`), frame hashes (`RA_LOG_FRAMES`).
+- `make run-host RA_LANG=de|en` reaches the main menu in both languages; a scripted down-arrow moves the
+  menu highlight and the mouse cursor follows a scripted move.
+
+| German (640×400) | English (640×480) |
+|---|---|
+| ![German main menu](screenshots/m2-host-title-de.png) | ![English main menu](screenshots/m2-host-title-en.png) |
+
+Input check (down arrow, mouse moved): [m2-host-input-de.png](screenshots/m2-host-input-de.png).
+
+Problems found on the way (details in [FINDINGS.md](../FINDINGS.md#m2-host-build-to-the-title-screen-2026-12-10)):
+writable string literals, the focus message the game waits for, three timers instead of one, the CD check
+(the game's own `-CD.` switch), two libraries defining the same names.

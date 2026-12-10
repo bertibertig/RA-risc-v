@@ -1,0 +1,71 @@
+# The 3.03 release always had Westwood Online (WOLAPI_INTEGRATION); a few FIXIT_VERSION_3 blocks use pWolapi without that guard. The port is built without Westwood Online: guarded here (internet games cannot be started), GAME_VERSION kept at 0x00030003.
+--- a/CODE/INIT.CPP
++++ b/CODE/INIT.CPP
+@@ -1436,11 +1436,13 @@
+ //			debugprint( "Non Internet game: NewUnitsEnabled = %i\n", NewUnitsEnabled );
+ 			break;
+ 		case GAME_INTERNET:
++#ifdef WOLAPI_INTEGRATION	// GCC port: built without Westwood Online (no internet games)
+ 			if( !pWolapi )
+ 			{
+ //				debugprint( "pWolapi is null on internet game!" );
+ 				Fatal( "pWolapi is null on internet game!" );
+ 			}
++#endif
+ 			//if( pWolapi->bEnableNewAftermathUnits )
+ 			if( bAftermathMultiplayer )
+ 				NewUnitsEnabled = true;
+--- a/CODE/NETDLG.CPP
++++ b/CODE/NETDLG.CPP
+@@ -5640,9 +5640,13 @@
+ 
+ #ifdef FIXIT_VERSION_3
+ 		char szNewCancelMessage[ 300 ];
++#ifdef WOLAPI_INTEGRATION	// GCC port: built without Westwood Online (no internet games)
+ 		sprintf( szNewCancelMessage, "%s%s", buf3, TXT_WOL_CANCELMEANSFORFEIT );
+ 
+ 		if( Session.Type == GAME_INTERNET && pWolapi && pWolapi->GameInfoCurrent.bTournament )
++#else
++		if( false )
++#endif
+ 		{
+ 			w = max(String_Pixel_Width(szNewCancelMessage), w);	// * RESFACTOR;		why was it ever multiplied by this!!!?
+ 			w += (d_margin * 12);
+@@ -5670,7 +5674,11 @@
+ 		Fancy_Text_Print (buf2, 160*RESFACTOR, y + (d_margin * 2) + d_txt6_h + d_margin, scheme, TBLACK, TPF_CENTER | TPF_TEXT);
+ 
+ #ifdef FIXIT_VERSION_3
++#ifdef WOLAPI_INTEGRATION	// GCC port: built without Westwood Online (no internet games)
+ 		if( Session.Type == GAME_INTERNET && pWolapi && pWolapi->GameInfoCurrent.bTournament )
++#else
++		if( false )
++#endif
+ 			Fancy_Text_Print (szNewCancelMessage, 160*RESFACTOR, y + (d_margin * 2) + (d_txt6_h + d_margin) * 2, scheme, TBLACK, TPF_CENTER | TPF_TEXT);
+ 		else
+ 			Fancy_Text_Print (buf3, 160*RESFACTOR, y + (d_margin * 2) + (d_txt6_h + d_margin) * 2, scheme, TBLACK, TPF_CENTER | TPF_TEXT);
+--- a/CODE/QUEUE.CPP
++++ b/CODE/QUEUE.CPP
+@@ -803,7 +803,11 @@
+ 	//------------------------------------------------------------------------
+ #ifdef FIXIT_VERSION_3
+ 	int iFramesyncTimeout;
++#ifdef WOLAPI_INTEGRATION	// GCC port: built without Westwood Online (no internet games)
+ 	if( Session.Type == GAME_INTERNET && pWolapi && pWolapi->GameInfoCurrent.iPlayerCount > 2 )
++#else
++	if( false )
++#endif
+ 		//	Shortened resync timeout for non-2 player games.
+ 		iFramesyncTimeout = 5 * 60;		//	One minute.
+ 	else
+--- a/CODE/VERSION.CPP
++++ b/CODE/VERSION.CPP
+@@ -50,6 +50,9 @@
+ #ifdef FIXIT_VERSION_3
+ #include "rawolapi.h"		//	For version number.
+ #endif
++#ifndef GAME_VERSION
++#define GAME_VERSION	0x00030003	// GCC port: from RAWOLAPI.H, which is all Westwood Online (left out)
++#endif
+ 
+ /****************************** Globals ************************************/
+ //---------------------------------------------------------------------------
